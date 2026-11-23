@@ -11,6 +11,7 @@ import {
   AudioTrack,
 } from "@livekit/components-react";
 import { Track } from "livekit-client";
+import { Mic } from "lucide-react";
 import "@livekit/components-styles";
 
 interface RoomVoiceProps {
@@ -72,8 +73,8 @@ function VoiceParticipants() {
                   />
                   {/* Speaking indicator */}
                   {isSpeaking && (
-                    <span className="absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full bg-accent border-2 border-background flex items-center justify-center">
-                      <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />
+                    <span className="absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full bg-ink border-2 border-[var(--color-surface)] flex items-center justify-center">
+                      <span className="w-1.5 h-1.5 rounded-full bg-[var(--color-on-accent)] animate-pulse" />
                     </span>
                   )}
                 </div>
@@ -114,15 +115,14 @@ function VoiceParticipants() {
 function VoiceControls({ onLeave }: { onLeave: () => void }) {
   return (
     <div
-      className="p-3 bg-sidebar flex items-center justify-center gap-3"
+      className="p-3 flex items-center justify-center gap-3"
       style={{ borderTop: "1px solid var(--color-border)" }}
     >
       <TrackToggle
         source={Track.Source.Microphone}
-        className="flex items-center gap-2 px-4 py-2 rounded-xl text-text-secondary hover:text-text-primary transition-colors text-sm font-medium"
-        style={{ background: "var(--color-card)", border: "1px solid var(--color-border)" }}
+        className="btn-secondary"
       >
-        <span>🎙</span>
+        <Mic className="w-4 h-4" />
         <span>Mic</span>
       </TrackToggle>
 
@@ -176,15 +176,15 @@ export function RoomVoice({ roomId, userId, username, avatarUrl }: RoomVoiceProp
   if (!token || !livekitUrl) {
     return (
       <div className="flex flex-col items-center justify-center h-full px-6 py-12 text-center">
-        <div className="w-16 h-16 rounded-2xl bg-accent/10 flex items-center justify-center mb-4 text-3xl">
-          🎙
+        <div className="w-16 h-16 rounded-[20px] flex items-center justify-center mb-4" style={{ backgroundColor: "var(--tile-lavender)" }}>
+          <Mic className="w-6 h-6" />
         </div>
-        <p className="text-text-primary font-semibold mb-1">Voice Room</p>
+        <p className="text-text-primary font-semibold mb-1">Voice channel</p>
         <p className="text-text-muted text-sm mb-6">
           Join the voice channel to talk with others in this room
         </p>
         {error && (
-          <p className="text-red-400 text-sm mb-4 max-w-xs">
+          <p role="alert" className="text-sm mb-4 max-w-xs" style={{ color: "var(--color-error)" }}>
             {error}
           </p>
         )}
@@ -195,13 +195,13 @@ export function RoomVoice({ roomId, userId, username, avatarUrl }: RoomVoiceProp
         >
           {joining ? (
             <>
-              <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-              Connecting…
+              <span className="w-4 h-4 border-2 border-current/30 border-t-current rounded-full animate-spin" />
+              Connecting
             </>
           ) : (
             <>
-              <span>🎙</span>
-              Join Voice
+              <Mic className="w-4 h-4" />
+              Join voice
             </>
           )}
         </button>
@@ -232,7 +232,7 @@ export function RoomVoice({ roomId, userId, username, avatarUrl }: RoomVoiceProp
             <div className="flex items-center justify-center h-full">
               <div className="flex items-center gap-3 text-text-muted">
                 <span className="w-5 h-5 border-2 border-text-muted/30 border-t-text-muted rounded-full animate-spin" />
-                <span className="text-sm">Connecting to voice…</span>
+                <span className="text-sm">Connecting to voice</span>
               </div>
             </div>
           )}

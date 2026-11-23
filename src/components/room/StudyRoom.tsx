@@ -10,7 +10,7 @@ import { RoomHeader } from "./RoomHeader";
 import { RoomVoice } from "./RoomVoice";
 import { LofiPlayer } from "./LofiPlayer";
 import { AnimatePresence, motion } from "framer-motion";
-import { MoreHorizontal, VolumeX, Volume2, UserMinus } from "lucide-react";
+import { MoreHorizontal, VolumeX, Volume2, UserMinus, Megaphone, X } from "lucide-react";
 import type { Room, Profile, StudySession, RoomMessage, StudyGoal, PresenceUser } from "@/lib/supabase/types";
 import type { RealtimeChannel } from "@supabase/supabase-js";
 
@@ -318,29 +318,42 @@ export function StudyRoom({
     }
   };
 
+  const PANEL_LABEL: Record<Panel, string> = { chat: "Chat", goals: "Goals", people: "People", voice: "Voice" };
+  const panels = [
+    "chat",
+    "goals",
+    "people",
+    ...(room.mode === "voice" ? (["voice"] as Panel[]) : []),
+  ] as Panel[];
+
   return (
-    <div className="flex flex-col h-screen bg-background overflow-hidden">
+    <div className="flex flex-col h-[100dvh] overflow-hidden" style={{ backgroundColor: "var(--color-background)" }}>
       <RoomHeader room={room} userRole={userRole} memberCount={members.length} />
 
       {/* Announcement banner */}
       <AnimatePresence>
         {showAnnouncement && announcement && (
           <motion.div
-            initial={{ height: 0, opacity: 0 }}
-            animate={{ height: "auto", opacity: 1 }}
-            exit={{ height: 0, opacity: 0 }}
-            className="overflow-hidden"
+            initial={{ opacity: 0, y: -8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
+            className="px-4 md:px-6 pb-3"
           >
-            <div className="bg-accent/10 border-b border-accent/20 px-4 py-2.5 flex items-center justify-between gap-3">
-              <div className="flex items-center gap-2 min-w-0">
-                <span className="text-accent text-xs font-semibold uppercase tracking-wide shrink-0">📢 Announcement</span>
-                <span className="text-text-secondary text-sm truncate">{announcement.content}</span>
+            <div
+              className="rounded-2xl px-4 py-3 flex items-center justify-between gap-3"
+              style={{ backgroundColor: "var(--tile-butter)" }}
+              role="status"
+            >
+              <div className="flex items-center gap-3 min-w-0">
+                <Megaphone className="w-4 h-4 shrink-0" aria-hidden="true" />
+                <span className="text-sm truncate">{announcement.content}</span>
               </div>
               <button
                 onClick={() => setShowAnnouncement(false)}
-                className="text-text-muted hover:text-text-secondary transition-colors shrink-0 text-lg leading-none"
+                className="w-8 h-8 rounded-full flex items-center justify-center shrink-0 hover-bg-row"
+                aria-label="Dismiss announcement"
               >
-                ×
+                <X className="w-4 h-4" />
               </button>
             </div>
           </motion.div>
@@ -348,248 +361,198 @@ export function StudyRoom({
       </AnimatePresence>
 
       {/* Main layout */}
-      <div className="flex flex-1 overflow-hidden">
-        {/* Left: Timer + Members */}
-        <div className="flex flex-col w-[320px] shrink-0 overflow-y-auto" style={{ borderRight: "1px solid var(--color-border)" }}>
-          <RoomTimer
-            room={room}
-            session={session}
-            userRole={userRole}
-            onSessionUpdate={broadcastTimerUpdate}
-          />
-          <div className="px-3 py-2">
-            <LofiPlayer
-              isAdmin={isOwnerOrMod}
-              onTrackChange={broadcastLofiChange}
-              syncedTrackId={lofiTrackId}
-              syncedPlaying={lofiPlaying}
-            />
-          </div>
-          <RoomPresence members={members} currentUserId={profile.id} />
-        </div>
-
-        {/* Right: Panels */}
-        <div className="flex flex-col flex-1 overflow-hidden">
-          {/* Panel tabs */}
-          <div className="flex bg-sidebar" style={{ borderBottom: "1px solid var(--color-border)" }}>
-            {([
-              "chat",
-              "goals",
-              "people",
-              ...(room.mode === "voice" ? (["voice"] as Panel[]) : []),
-            ] as Panel[]).map((panel) => (
-              <button
-                key={panel}
-                onClick={() => setActivePanel(panel)}
-                className={`px-5 py-3 text-sm font-medium transition-colors capitalize relative ${
-                  activePanel === panel
-                    ? "text-text-primary"
-                    : panel === "voice"
-                    ? "text-blue-400/70 hover:text-blue-400"
-                    : "text-text-muted hover:text-text-secondary"
-                }`}
-              >
-                {panel === "chat" && typingUsers.length > 0 && (
-                  <span className="absolute top-2 right-2 w-1.5 h-1.5 rounded-full bg-accent" />
-                )}
-                {panel}
-                {activePanel === panel && (
-                  <motion.div
-                    layoutId="room-panel-indicator"
-                    className="absolute bottom-0 left-0 right-0 h-0.5 bg-accent"
-                  />
-                )}
-              </button>
-            ))}
+      <div className="flex-1 min-h-0 overflow-y-auto lg:overflow-hidden px-4 md:px-6 pb-4 md:pb-6">
+        <div className="grid gap-4 md:gap-5 lg:h-full lg:grid-cols-[minmax(0,1fr)_400px]">
+          {/* Timer, music, people */}
+          <div className="min-w-0 flex flex-col gap-4 md:gap-5 lg:overflow-y-auto lg:pr-1">
+            <div className="rise">
+              <RoomTimer
+                room={room}
+                session={session}
+                userRole={userRole}
+                onSessionUpdate={broadcastTimerUpdate}
+              />
+            </div>
+            <div className="grid gap-4 md:gap-5 md:grid-cols-2 items-start">
+              <div className="rise rise-2">
+                <LofiPlayer
+                  isAdmin={isOwnerOrMod}
+                  onTrackChange={broadcastLofiChange}
+                  syncedTrackId={lofiTrackId}
+                  syncedPlaying={lofiPlaying}
+                />
+              </div>
+              <div className="rise rise-3">
+                <RoomPresence members={members} currentUserId={profile.id} />
+              </div>
+            </div>
           </div>
 
-          {/* Panel content */}
-          <div className="flex-1 overflow-hidden">
-            <AnimatePresence mode="wait">
-              {activePanel === "chat" && (
-                <motion.div
-                  key="chat"
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  exit={{ opacity: 0 }}
-                  transition={{ duration: 0.15 }}
-                  className="h-full"
-                >
-                  <RoomChat
-                    roomId={room.id}
-                    profile={profile}
-                    messages={messages}
-                    typingUsers={typingUsers.filter((u) => u !== profile.username)}
-                    onTyping={broadcastTyping}
-                    isOwnerOrMod={isOwnerOrMod}
-                    isMuted={mutedUsers.has(profile.id)}
-                  />
-                </motion.div>
-              )}
-              {activePanel === "goals" && (
-                <motion.div
-                  key="goals"
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  exit={{ opacity: 0 }}
-                  transition={{ duration: 0.15 }}
-                  className="h-full"
-                >
-                  <RoomGoals userId={profile.id} initialGoal={activeGoal} />
-                </motion.div>
-              )}
-              {activePanel === "voice" && room.mode === "voice" && (
-                <motion.div
-                  key="voice"
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  exit={{ opacity: 0 }}
-                  transition={{ duration: 0.15 }}
-                  className="h-full"
-                >
-                  <RoomVoice
-                    roomId={room.id}
-                    userId={profile.id}
-                    username={profile.username}
-                    avatarUrl={profile.avatar_url}
-                  />
-                </motion.div>
-              )}
-              {activePanel === "people" && (
-                <motion.div
-                  key="people"
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  exit={{ opacity: 0 }}
-                  transition={{ duration: 0.15 }}
-                  className="h-full overflow-y-auto"
-                >
-                  <div className="p-4 space-y-1">
-                    <p className="section-label mb-3">Online Now · {members.length}</p>
-                    {members.map((member) => {
-                      const isSelf = member.user_id === profile.id;
-                      const isTargetOwner = member.user_id === room.owner_id;
-                      const canManage = isOwnerOrMod && !isSelf && !isTargetOwner;
-                      const isMemberMuted = mutedUsers.has(member.user_id);
+          {/* Panels */}
+          <section
+            className="card rise rise-2 flex flex-col overflow-hidden min-h-[520px] lg:min-h-0"
+            style={{ borderRadius: "var(--radius-xl)" }}
+            aria-label="Room panels"
+          >
+            <div className="p-2" style={{ borderBottom: "1px solid var(--color-border)" }}>
+              <div role="tablist" aria-label="Panels" className="flex items-center gap-1 p-1 rounded-full" style={{ backgroundColor: "var(--color-sunken)" }}>
+                {panels.map((panel) => {
+                  const active = activePanel === panel;
+                  return (
+                    <button
+                      key={panel}
+                      role="tab"
+                      aria-selected={active}
+                      onClick={() => setActivePanel(panel)}
+                      className="relative flex-1 h-9 rounded-full text-[13px] font-medium"
+                      style={{ color: active ? "var(--color-text-primary)" : "var(--color-text-secondary)" }}
+                    >
+                      {active && (
+                        <motion.span
+                          layoutId="room-panel-pill"
+                          className="absolute inset-0 rounded-full"
+                          style={{ backgroundColor: "var(--color-surface)", boxShadow: "var(--shadow-card)" }}
+                          transition={{ type: "spring", stiffness: 500, damping: 40 }}
+                        />
+                      )}
+                      <span className="relative inline-flex items-center gap-1.5">
+                        {PANEL_LABEL[panel]}
+                        {panel === "chat" && typingUsers.length > 0 && !active && (
+                          <span className="sr-only">(someone is typing)</span>
+                        )}
+                        {panel === "people" && <span className="num opacity-60">{members.length}</span>}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
 
-                      return (
-                        <div
-                          key={member.user_id}
-                          className="flex items-center gap-3 p-2 rounded-lg transition-colors relative"
-                          style={{ cursor: "default" }}
-                          onMouseEnter={(e) => ((e.currentTarget as HTMLDivElement).style.backgroundColor = "var(--color-hover-bg)")}
-                          onMouseLeave={(e) => ((e.currentTarget as HTMLDivElement).style.backgroundColor = "transparent")}
-                        >
-                          <div className="relative shrink-0">
+            {/* Panel content */}
+            <div className="flex-1 min-h-0 overflow-hidden">
+              <AnimatePresence mode="wait">
+                {activePanel === "chat" && (
+                  <motion.div key="chat" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.16 }} className="h-full">
+                    <RoomChat
+                      roomId={room.id}
+                      profile={profile}
+                      messages={messages}
+                      typingUsers={typingUsers.filter((u) => u !== profile.username)}
+                      onTyping={broadcastTyping}
+                      isOwnerOrMod={isOwnerOrMod}
+                      isMuted={mutedUsers.has(profile.id)}
+                    />
+                  </motion.div>
+                )}
+                {activePanel === "goals" && (
+                  <motion.div key="goals" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.16 }} className="h-full">
+                    <RoomGoals userId={profile.id} initialGoal={activeGoal} />
+                  </motion.div>
+                )}
+                {activePanel === "voice" && room.mode === "voice" && (
+                  <motion.div key="voice" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.16 }} className="h-full">
+                    <RoomVoice roomId={room.id} userId={profile.id} username={profile.username} avatarUrl={profile.avatar_url} />
+                  </motion.div>
+                )}
+                {activePanel === "people" && (
+                  <motion.div key="people" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.16 }} className="h-full overflow-y-auto">
+                    <ul className="p-2">
+                      {members.map((member) => {
+                        const isSelf = member.user_id === profile.id;
+                        const isTargetOwner = member.user_id === room.owner_id;
+                        const canManage = isOwnerOrMod && !isSelf && !isTargetOwner;
+                        const isMemberMuted = mutedUsers.has(member.user_id);
+                        const statusTile =
+                          member.status === "studying" ? "var(--tile-mint)" :
+                          member.status === "break" ? "var(--tile-butter)" :
+                          (member.status as string) === "in_voice" ? "var(--tile-lavender)" :
+                          "var(--tile-stone)";
+
+                        return (
+                          <li key={member.user_id} className="flex items-center gap-3 px-3 py-2.5 rounded-2xl hover-bg-row relative">
                             <img
-                              src={member.avatar_url ?? `https://api.dicebear.com/9.x/thumbs/svg?seed=${member.username}`}
-                              alt={member.username}
-                              className="w-8 h-8 rounded-full"
+                              src={member.avatar_url ?? `https://api.dicebear.com/9.x/thumbs/svg?seed=${encodeURIComponent(member.username)}`}
+                              alt=""
+                              className="w-10 h-10 rounded-full shrink-0"
+                              style={{ backgroundColor: "var(--tile-stone)" }}
                             />
-                            <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full border-2 border-background"
-                              style={{ backgroundColor:
-                                member.status === "studying" ? "var(--color-online)" :
-                                member.status === "break" ? "var(--color-break)" :
-                                member.status === "in_voice" ? "var(--color-focus)" :
-                                "var(--color-text-muted)"
-                              }} />
-                          </div>
-                          <div className="min-w-0 flex-1">
-                            <div className="flex items-center gap-1.5">
-                              <p className="text-sm font-medium text-text-primary truncate">
+                            <div className="min-w-0 flex-1">
+                              <p className="text-sm font-medium truncate flex items-center gap-1.5">
                                 {member.username}
-                                {isSelf && (
-                                  <span className="text-text-muted ml-1 text-xs">(you)</span>
-                                )}
+                                {isSelf && <span className="text-xs" style={{ color: "var(--color-text-muted)" }}>(you)</span>}
+                                {isMemberMuted && <VolumeX size={12} style={{ color: "var(--color-text-muted)" }} aria-label="Muted" />}
                               </p>
-                              {isMemberMuted && (
-                                <VolumeX size={12} style={{ color: "var(--color-text-muted)", flexShrink: 0 }} />
+                              {member.goal && (
+                                <p className="text-[13px] truncate" style={{ color: "var(--color-text-muted)" }}>{member.goal}</p>
                               )}
                             </div>
-                            {member.goal && (
-                              <p className="text-xs text-text-muted truncate">{member.goal}</p>
+                            <span className="tag capitalize shrink-0" style={{ backgroundColor: statusTile, color: "var(--color-text-primary)" }}>
+                              {isMemberMuted ? "muted" : member.status.replace("_", " ")}
+                            </span>
+
+                            {canManage && (
+                              <div className="relative" ref={adminMenuOpen === member.user_id ? adminMenuRef : undefined}>
+                                <button
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setAdminMenuOpen(adminMenuOpen === member.user_id ? null : member.user_id);
+                                  }}
+                                  className="w-8 h-8 rounded-full flex items-center justify-center hover-bg-row"
+                                  style={{ color: "var(--color-text-muted)" }}
+                                  aria-label={`Manage ${member.username}`}
+                                  aria-haspopup="menu"
+                                  aria-expanded={adminMenuOpen === member.user_id}
+                                >
+                                  <MoreHorizontal size={16} />
+                                </button>
+
+                                <AnimatePresence>
+                                  {adminMenuOpen === member.user_id && (
+                                    <motion.div
+                                      role="menu"
+                                      initial={{ opacity: 0, scale: 0.96, y: -4 }}
+                                      animate={{ opacity: 1, scale: 1, y: 0 }}
+                                      exit={{ opacity: 0, scale: 0.96, y: -4 }}
+                                      transition={{ duration: 0.12 }}
+                                      className="absolute right-0 top-full mt-1 z-50 p-1.5 min-w-[180px] rounded-[16px] origin-top-right"
+                                      style={{ background: "var(--color-surface)", border: "1px solid var(--color-border)", boxShadow: "var(--shadow-float)" }}
+                                    >
+                                      <button
+                                        role="menuitem"
+                                        onClick={() => handleAdminAction(isMemberMuted ? "unmute" : "mute", member.user_id)}
+                                        disabled={adminActionLoading}
+                                        className="w-full flex items-center gap-2 h-9 px-3 rounded-xl text-sm text-left hover-bg-row disabled:opacity-50"
+                                      >
+                                        {isMemberMuted ? <Volume2 size={14} /> : <VolumeX size={14} />}
+                                        {isMemberMuted ? "Unmute" : "Mute"}
+                                      </button>
+                                      <button
+                                        role="menuitem"
+                                        onClick={() => handleAdminAction("kick", member.user_id)}
+                                        disabled={adminActionLoading}
+                                        className="w-full flex items-center gap-2 h-9 px-3 rounded-xl text-sm text-left hover-bg-row disabled:opacity-50"
+                                        style={{ color: "var(--color-destructive)" }}
+                                      >
+                                        <UserMinus size={14} />
+                                        Remove from room
+                                      </button>
+                                    </motion.div>
+                                  )}
+                                </AnimatePresence>
+                              </div>
                             )}
-                          </div>
-                          <span className="text-xs capitalize shrink-0"
-                            style={{ color:
-                              member.status === "studying" ? "var(--color-online)" :
-                              member.status === "break" ? "var(--color-break)" :
-                              member.status === "in_voice" ? "var(--color-focus)" :
-                              "var(--color-text-muted)"
-                            }}>
-                            {isMemberMuted ? "muted" : member.status.replace("_", " ")}
-                          </span>
-
-                          {/* Admin menu trigger */}
-                          {canManage && (
-                            <div className="relative" ref={adminMenuOpen === member.user_id ? adminMenuRef : undefined}>
-                              <button
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  setAdminMenuOpen(adminMenuOpen === member.user_id ? null : member.user_id);
-                                }}
-                                className="p-1 rounded transition-colors"
-                                style={{ color: "var(--color-text-muted)" }}
-                                onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = "var(--color-hover-bg-md)")}
-                                onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = "transparent")}
-                              >
-                                <MoreHorizontal size={16} />
-                              </button>
-
-                              {/* Dropdown */}
-                              <AnimatePresence>
-                                {adminMenuOpen === member.user_id && (
-                                  <motion.div
-                                    initial={{ opacity: 0, scale: 0.95, y: -4 }}
-                                    animate={{ opacity: 1, scale: 1, y: 0 }}
-                                    exit={{ opacity: 0, scale: 0.95, y: -4 }}
-                                    transition={{ duration: 0.12 }}
-                                    className="absolute right-0 top-full mt-1 z-50 py-1 min-w-[160px]"
-                                    style={{
-                                      background: "var(--color-elevated)",
-                                      border: "1px solid var(--color-border)",
-                                      borderRadius: "var(--radius-md)",
-                                      boxShadow: "0 4px 16px rgba(0,0,0,0.12)",
-                                    }}
-                                  >
-                                    <button
-                                      onClick={() => handleAdminAction(isMemberMuted ? "unmute" : "mute", member.user_id)}
-                                      disabled={adminActionLoading}
-                                      className="w-full flex items-center gap-2 px-3 py-2 text-sm text-left transition-colors disabled:opacity-50"
-                                      style={{ color: "var(--color-text-primary)" }}
-                                      onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = "var(--color-hover-bg)")}
-                                      onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = "transparent")}
-                                    >
-                                      {isMemberMuted ? <Volume2 size={14} /> : <VolumeX size={14} />}
-                                      {isMemberMuted ? "Unmute" : "Mute"}
-                                    </button>
-                                    <button
-                                      onClick={() => handleAdminAction("kick", member.user_id)}
-                                      disabled={adminActionLoading}
-                                      className="w-full flex items-center gap-2 px-3 py-2 text-sm text-left transition-colors disabled:opacity-50"
-                                      style={{ color: "var(--color-destructive)" }}
-                                      onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = "var(--color-hover-bg)")}
-                                      onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = "transparent")}
-                                    >
-                                      <UserMinus size={14} />
-                                      Kick from room
-                                    </button>
-                                  </motion.div>
-                                )}
-                              </AnimatePresence>
-                            </div>
-                          )}
-                        </div>
-                      );
-                    })}
-                    {members.length === 0 && (
-                      <p className="text-text-muted text-sm py-4 text-center">No one online yet</p>
-                    )}
-                  </div>
-                </motion.div>
-              )}
-            </AnimatePresence>
-          </div>
+                          </li>
+                        );
+                      })}
+                      {members.length === 0 && (
+                        <li className="text-sm py-10 text-center" style={{ color: "var(--color-text-muted)" }}>No one else is here yet</li>
+                      )}
+                    </ul>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </div>
+          </section>
         </div>
       </div>
     </div>

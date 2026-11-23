@@ -3,7 +3,11 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
-import { COVER_THEMES, ROOM_SUBJECTS } from "@/lib/utils";
+import { COVER_THEMES, ROOM_SUBJECTS, coverTile } from "@/lib/utils";
+import { motion, AnimatePresence } from "framer-motion";
+import { ArrowLeft, Check, Megaphone } from "lucide-react";
+import { Page } from "@/components/layout/Page";
+import { Segmented } from "@/components/ui/segmented";
 import Link from "next/link";
 import type { Room } from "@/lib/supabase/types";
 
@@ -35,8 +39,8 @@ export function RoomSettingsClient({
   const [name, setName] = useState(room.name);
   const [description, setDescription] = useState(room.description ?? "");
   const [subject, setSubject] = useState(room.subject);
-  const [coverTheme, setCoverTheme] = useState(room.cover_theme ?? "aurora");
-  const [visibility, setVisibility] = useState<"public" | "private">(room.visibility as any);
+  const [coverTheme, setCoverTheme] = useState<string>(room.cover_theme ?? "slate");
+  const [visibility, setVisibility] = useState<"public" | "private">(room.visibility as "public" | "private");
   const [capacity, setCapacity] = useState(room.capacity);
   const [saving, setSaving] = useState(false);
   const [saveMsg, setSaveMsg] = useState("");
@@ -60,7 +64,7 @@ export function RoomSettingsClient({
         .update({ name, description, subject, cover_theme: coverTheme, visibility, capacity })
         .eq("id", room.id);
       if (error) throw error;
-      setSaveMsg("Saved!");
+      setSaveMsg("Saved");
       setTimeout(() => setSaveMsg(""), 2000);
     } catch {
       setSaveMsg("Error saving changes");
@@ -110,240 +114,203 @@ export function RoomSettingsClient({
   };
 
   const tabs = [
-    { key: "general", label: "General" },
-    { key: "members", label: `Members (${members.length})` },
-    ...(isOwner ? [{ key: "danger", label: "Danger Zone" }] : []),
-  ] as const;
+    { value: "general", label: "General" },
+    { value: "members", label: `Members ${members.length}` },
+    ...(isOwner ? [{ value: "danger", label: "Close room" }] : []),
+  ] as Array<{ value: "general" | "members" | "danger"; label: string }>;
 
   return (
-    <div className="max-w-2xl mx-auto px-6 py-8">
-      {/* Header */}
-      <div className="flex items-center gap-3 mb-8">
-        <Link
-          href={`/app/room/${room.id}`}
-          className="text-text-muted hover:text-text-primary transition-colors p-1 -ml-1"
-        >
-          ←
+    <Page className="max-w-[820px]">
+      <div className="rise flex items-center gap-3 mb-8">
+        <Link href={`/app/room/${room.id}`} className="icon-btn" aria-label="Back to room">
+          <ArrowLeft className="w-[18px] h-[18px]" />
         </Link>
-        <div>
-          <h1 className="text-xl font-bold text-text-primary">Room Settings</h1>
-          <p className="text-text-muted text-sm">{room.name}</p>
+        <span
+          className="w-11 h-11 rounded-[14px] flex items-center justify-center font-semibold shrink-0"
+          style={{ backgroundColor: coverTile(coverTheme) }}
+          aria-hidden="true"
+        >
+          {name.charAt(0).toUpperCase() || "R"}
+        </span>
+        <div className="min-w-0">
+          <h1 style={{ fontSize: 24 }}>Room settings</h1>
+          <p className="text-sm truncate" style={{ color: "var(--color-text-muted)" }}>{room.name}</p>
         </div>
       </div>
 
-      {/* Tabs */}
-      <div className="flex gap-1 p-1 bg-card rounded-xl mb-6 border border-white/5">
-        {tabs.map((t) => (
-          <button
-            key={t.key}
-            onClick={() => setTab(t.key as any)}
-            className={`flex-1 py-2 text-sm font-medium rounded-lg transition-colors ${
-              tab === t.key
-                ? "bg-elevated text-text-primary shadow-sm"
-                : "text-text-muted hover:text-text-secondary"
-            }`}
-          >
-            {t.label}
-          </button>
-        ))}
-      </div>
+      <Segmented label="Settings section" value={tab} onChange={setTab} options={tabs} className="mb-6 max-w-[460px]" />
 
-      {/* General */}
-      {tab === "general" && (
-        <div className="space-y-5">
-          <div>
-            <label className="label">Room name</label>
-            <input
-              className="input-base"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              maxLength={60}
-            />
-          </div>
-          <div>
-            <label className="label">Description</label>
-            <textarea
-              className="input-base resize-none"
-              rows={3}
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              maxLength={200}
-            />
-          </div>
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <label className="label">Subject</label>
-              <select
-                className="input-base"
-                value={subject}
-                onChange={(e) => setSubject(e.target.value)}
-              >
-                {ROOM_SUBJECTS.map((s) => (
-                  <option key={s.value} value={s.value}>{s.label}</option>
-                ))}
-              </select>
-            </div>
-            <div>
-              <label className="label">Visibility</label>
-              <select
-                className="input-base"
-                value={visibility}
-                onChange={(e) => setVisibility(e.target.value as any)}
-              >
-                <option value="public">Public</option>
-                <option value="private">Private</option>
-              </select>
-            </div>
-          </div>
-
-          {/* Cover theme */}
-          <div>
-            <label className="label">Cover theme</label>
-            <div className="grid grid-cols-6 gap-2 mt-2">
-              {COVER_THEMES.map((theme) => (
-                <button
-                  key={theme.id}
-                  onClick={() => setCoverTheme(theme.id)}
-                  className={`h-10 rounded-lg bg-gradient-to-br ${theme.class} border-2 transition-all ${
-                    coverTheme === theme.id ? "border-accent scale-105" : "border-transparent hover:scale-105"
-                  }`}
-                />
-              ))}
-            </div>
-          </div>
-
-          {/* Capacity */}
-          <div>
-            <label className="label">Capacity: {capacity}</label>
-            <input
-              type="range"
-              min={2}
-              max={30}
-              value={capacity}
-              onChange={(e) => setCapacity(Number(e.target.value))}
-              className="w-full accent-accent mt-2"
-            />
-            <div className="flex justify-between text-xs text-text-muted mt-1">
-              <span>2</span><span>30</span>
-            </div>
-          </div>
-
-          {/* Announcement */}
-          <div className="pt-2 border-t border-white/5">
-            <label className="label">Post announcement</label>
-            <div className="flex gap-2 mt-2">
-              <input
-                className="input-base flex-1"
-                value={announcement}
-                onChange={(e) => setAnnouncement(e.target.value)}
-                placeholder="Announce something to the room…"
-                maxLength={300}
-              />
-              <button
-                onClick={postAnnouncement}
-                disabled={!announcement.trim() || postingAnn}
-                className="btn-primary text-sm px-4 disabled:opacity-50"
-              >
-                Post
-              </button>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-3 pt-2">
-            <button
-              onClick={saveGeneral}
-              disabled={saving}
-              className="btn-primary disabled:opacity-50"
-            >
-              {saving ? "Saving…" : "Save changes"}
-            </button>
-            {saveMsg && (
-              <span className={`text-sm ${saveMsg.startsWith("Error") ? "text-red-400" : "text-green-400"}`}>
-                {saveMsg}
-              </span>
-            )}
-          </div>
-        </div>
-      )}
-
-      {/* Members */}
-      {tab === "members" && (
-        <div className="space-y-2">
-          {members.map((m) => (
-            <div
-              key={m.id}
-              className="flex items-center gap-3 p-3 card"
-            >
-              <img
-                src={m.profiles.avatar_url ?? `https://api.dicebear.com/9.x/thumbs/svg?seed=${m.profiles.username}`}
-                alt={m.profiles.username}
-                className="w-9 h-9 rounded-full shrink-0"
-              />
-              <div className="flex-1 min-w-0">
-                <p className="text-sm font-medium text-text-primary truncate">
-                  {m.profiles.username}
-                  {m.user_id === currentUserId && <span className="text-text-muted ml-1 text-xs">(you)</span>}
-                </p>
-                <p className="text-xs text-text-muted capitalize">{m.role}</p>
-              </div>
-              {isOwner && m.user_id !== currentUserId && m.role !== "owner" && (
-                <div className="flex gap-1.5">
-                  {m.role === "member" && (
-                    <button
-                      onClick={() => changeMemberRole(m.user_id, "moderator")}
-                      className="text-xs px-2.5 py-1 rounded-lg bg-blue-500/10 text-blue-400 hover:bg-blue-500/20 transition-colors"
-                    >
-                      Make mod
-                    </button>
+      <AnimatePresence mode="wait">
+        <motion.div
+          key={tab}
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -4 }}
+          transition={{ duration: 0.18 }}
+          className="flex flex-col gap-5"
+        >
+          {tab === "general" && (
+            <>
+              <section className="card p-6 grid gap-5" aria-labelledby="rs-details">
+                <h2 id="rs-details">Details</h2>
+                <div>
+                  <label htmlFor="rs-name" className="label">Room name</label>
+                  <input id="rs-name" className="input-base" value={name} onChange={(e) => setName(e.target.value)} maxLength={60} />
+                </div>
+                <div>
+                  <label htmlFor="rs-desc" className="label">Description</label>
+                  <textarea id="rs-desc" className="input-base resize-none" rows={3} value={description} onChange={(e) => setDescription(e.target.value)} maxLength={200} />
+                </div>
+                <div className="grid sm:grid-cols-2 gap-4">
+                  <div>
+                    <label htmlFor="rs-subject" className="label">Subject</label>
+                    <select id="rs-subject" className="input-base" value={subject} onChange={(e) => setSubject(e.target.value)}>
+                      {!(ROOM_SUBJECTS as readonly string[]).includes(subject) && <option value={subject}>{subject}</option>}
+                      {ROOM_SUBJECTS.map((s) => (
+                        <option key={s} value={s}>{s}</option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <span className="label">Visibility</span>
+                    <Segmented
+                      label="Visibility"
+                      value={visibility}
+                      onChange={setVisibility}
+                      options={[{ value: "public", label: "Public" }, { value: "private", label: "Private" }]}
+                    />
+                  </div>
+                </div>
+                <div>
+                  <span className="label" id="rs-colour">Colour</span>
+                  <div className="flex gap-2.5 flex-wrap" role="radiogroup" aria-labelledby="rs-colour">
+                    {COVER_THEMES.map((theme) => {
+                      const active = coverTheme === theme.id;
+                      return (
+                        <button
+                          key={theme.id}
+                          type="button"
+                          role="radio"
+                          aria-checked={active}
+                          aria-label={theme.label}
+                          onClick={() => setCoverTheme(theme.id)}
+                          className="w-10 h-10 rounded-full flex items-center justify-center"
+                          style={{
+                            backgroundColor: theme.tile,
+                            boxShadow: active ? "0 0 0 2px var(--color-surface), 0 0 0 4px var(--color-ink)" : "inset 0 0 0 1px var(--color-border)",
+                            transition: "box-shadow var(--dur-micro)",
+                          }}
+                        >
+                          {active && <Check className="w-4 h-4" />}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+                <div>
+                  <div className="flex items-center justify-between">
+                    <label htmlFor="rs-cap" className="label">Capacity</label>
+                    <span className="text-[13px] num font-medium">{capacity} people</span>
+                  </div>
+                  <input id="rs-cap" type="range" min={2} max={30} value={capacity} onChange={(e) => setCapacity(Number(e.target.value))} className="w-full" style={{ accentColor: "var(--color-ink)" }} />
+                </div>
+                <div className="flex items-center gap-3">
+                  <button onClick={saveGeneral} disabled={saving} className="btn-primary">{saving ? "Saving" : "Save changes"}</button>
+                  {saveMsg && (
+                    <span role="status" className="text-[13px]" style={{ color: saveMsg.startsWith("Error") ? "var(--color-error)" : "var(--color-success)" }}>{saveMsg}</span>
                   )}
-                  {m.role === "moderator" && (
-                    <button
-                      onClick={() => changeMemberRole(m.user_id, "member")}
-                      className="text-xs px-2.5 py-1 rounded-lg bg-card text-text-muted hover:bg-elevated transition-colors"
-                    >
-                      Remove mod
-                    </button>
-                  )}
-                  <button
-                    onClick={() => removeMember(m.user_id)}
-                    className="text-xs px-2.5 py-1 rounded-lg bg-red-500/10 text-red-400 hover:bg-red-500/20 transition-colors"
-                  >
-                    Remove
+                </div>
+              </section>
+
+              <section className="card p-6" aria-labelledby="rs-ann">
+                <h2 id="rs-ann">Announcement</h2>
+                <p className="mt-1 mb-4 text-sm" style={{ color: "var(--color-text-secondary)" }}>Shown as a banner to everyone in the room.</p>
+                <div className="flex flex-col sm:flex-row gap-2">
+                  <label htmlFor="rs-ann-input" className="sr-only">Announcement</label>
+                  <input
+                    id="rs-ann-input"
+                    className="input-base flex-1"
+                    value={announcement}
+                    onChange={(e) => setAnnouncement(e.target.value)}
+                    placeholder="Exam review starts at 7pm"
+                    maxLength={300}
+                  />
+                  <button onClick={postAnnouncement} disabled={!announcement.trim() || postingAnn} className="btn-primary">
+                    <Megaphone className="w-4 h-4" /> Post
                   </button>
                 </div>
-              )}
-            </div>
-          ))}
-        </div>
-      )}
+              </section>
+            </>
+          )}
 
-      {/* Danger */}
-      {tab === "danger" && isOwner && (
-        <div className="space-y-6">
-          <div className="border border-red-500/20 rounded-xl p-5 bg-red-500/5">
-            <h3 className="text-base font-semibold text-red-400 mb-2">Close Room</h3>
-            <p className="text-sm text-text-muted mb-4">
-              Permanently close this room. All members will be removed and the room will no longer be accessible. This cannot be undone.
-            </p>
-            <label className="label text-red-400/80">
-              Type <span className="font-mono text-red-400">{room.name}</span> to confirm
-            </label>
-            <input
-              className="input-base mt-2 border-red-500/30 focus:border-red-500/60"
-              value={confirmClose}
-              onChange={(e) => setConfirmClose(e.target.value)}
-              placeholder={room.name}
-            />
-            <button
-              onClick={closeRoom}
-              disabled={confirmClose !== room.name || closing}
-              className="mt-3 w-full py-2.5 rounded-xl bg-red-500/10 hover:bg-red-500/20 text-red-400 font-semibold text-sm transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
-            >
-              {closing ? "Closing…" : "Close Room Permanently"}
-            </button>
-          </div>
-        </div>
-      )}
-    </div>
+          {tab === "members" && (
+            <ul className="card p-2">
+              {members.map((m) => (
+                <li key={m.id} className="flex items-center gap-3 px-3 py-2.5 rounded-2xl hover-bg-row">
+                  <img
+                    src={m.profiles.avatar_url ?? `https://api.dicebear.com/9.x/thumbs/svg?seed=${encodeURIComponent(m.profiles.username)}`}
+                    alt=""
+                    className="w-10 h-10 rounded-full shrink-0"
+                    style={{ backgroundColor: "var(--tile-stone)" }}
+                  />
+                  <div className="flex-1 min-w-0">
+                    <p className="text-sm font-medium truncate">
+                      {m.profiles.username}
+                      {m.user_id === currentUserId && <span className="ml-1 text-xs" style={{ color: "var(--color-text-muted)" }}>(you)</span>}
+                    </p>
+                    <p className="text-[13px] capitalize" style={{ color: "var(--color-text-muted)" }}>{m.role}</p>
+                  </div>
+                  {isOwner && m.user_id !== currentUserId && m.role !== "owner" && (
+                    <div className="flex gap-1.5">
+                      {m.role === "member" && (
+                        <button onClick={() => changeMemberRole(m.user_id, "moderator")} className="btn-secondary" style={{ minHeight: 34, fontSize: 13 }}>
+                          Make moderator
+                        </button>
+                      )}
+                      {m.role === "moderator" && (
+                        <button onClick={() => changeMemberRole(m.user_id, "member")} className="btn-secondary" style={{ minHeight: 34, fontSize: 13 }}>
+                          Remove moderator
+                        </button>
+                      )}
+                      <button onClick={() => removeMember(m.user_id)} className="btn-ghost" style={{ minHeight: 34, fontSize: 13, color: "var(--color-destructive)" }}>
+                        Remove
+                      </button>
+                    </div>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+
+          {tab === "danger" && isOwner && (
+            <section className="card p-6" style={{ borderColor: "var(--color-destructive-muted)" }} aria-labelledby="rs-close">
+              <h2 id="rs-close" style={{ color: "var(--color-destructive)" }}>Close this room</h2>
+              <p className="mt-1 mb-5 text-sm max-w-[60ch]" style={{ color: "var(--color-text-secondary)" }}>
+                Everyone is removed and the room can&apos;t be opened again. This can&apos;t be undone.
+              </p>
+              <label htmlFor="rs-confirm" className="label">Type the room name to confirm: {room.name}</label>
+              <input
+                id="rs-confirm"
+                className="input-base max-w-[360px]"
+                value={confirmClose}
+                onChange={(e) => setConfirmClose(e.target.value)}
+                placeholder={room.name}
+                autoComplete="off"
+              />
+              <div className="mt-5">
+                <button
+                  onClick={closeRoom}
+                  disabled={confirmClose !== room.name || closing}
+                  className="btn-primary"
+                  style={{ backgroundColor: "var(--color-destructive)", borderColor: "var(--color-destructive)", color: "var(--color-on-accent)" }}
+                >
+                  {closing ? "Closing" : "Close room"}
+                </button>
+              </div>
+            </section>
+          )}
+        </motion.div>
+      </AnimatePresence>
+    </Page>
   );
 }

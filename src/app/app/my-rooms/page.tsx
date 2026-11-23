@@ -1,31 +1,10 @@
 import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
 import Link from "next/link";
-import { Users, Lock, Mic, Settings } from "lucide-react";
-import { CreateRoomDialog } from "@/components/rooms/CreateRoomDialog";
-
-const DUMMY_OWNED = [
-  { id: "do1", name: "Organic Chemistry Finals", subject: "Chemistry", cover_theme: "green", description: "Cramming for the final exam", visibility: "public", mode: "silent", capacity: 20, status: "active", room_members: [{ count: 6 }] },
-  { id: "do2", name: "CS Algorithm Practice", subject: "Computer Science", cover_theme: "blue", description: "LeetCode grind sessions", visibility: "private", mode: "discussion", capacity: 10, status: "active", room_members: [{ count: 3 }] },
-];
-
-const DUMMY_JOINED = [
-  { id: "dj1", name: "MCAT Study Group", subject: "Medicine", cover_theme: "rose", description: "Daily practice questions", visibility: "public", mode: "silent", capacity: 30, status: "active", room_members: [{ count: 18 }], userRole: "member" },
-  { id: "dj2", name: "AP Physics Prep", subject: "Physics", cover_theme: "amber", description: null, visibility: "public", mode: "voice", capacity: 15, status: "active", room_members: [{ count: 9 }], userRole: "moderator" },
-];
-
-const COVER_COLORS: Record<string, string> = {
-  purple: "#7C3AED",
-  blue:   "#2563EB",
-  green:  "#059669",
-  amber:  "#D97706",
-  rose:   "#E11D48",
-  slate:  "#475569",
-};
-
-function coverColor(themeId: string): string {
-  return COVER_COLORS[themeId] ?? COVER_COLORS.blue;
-}
+import { Users, Lock, Mic, Settings, DoorOpen, ArrowUpRight } from "lucide-react";
+import { CreateRoomButton } from "@/components/rooms/CreateRoomButton";
+import { Page, PageHeader, SectionHeader, EmptyState } from "@/components/layout/Page";
+import { coverTile } from "@/lib/utils";
 
 export default async function MyRoomsPage() {
   const supabase = await createClient();
@@ -45,202 +24,105 @@ export default async function MyRoomsPage() {
     .eq("user_id", user.id)
     .neq("role", "owner");
 
-  const joinedRoomsRaw = (joinedMemberships ?? [])
-    .filter((m) => m.rooms && (m.rooms as any).status !== "closed")
-    .map((m) => ({ ...(m.rooms as any), userRole: m.role }));
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const joinedRooms = (joinedMemberships ?? [] as any[])
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    .filter((m: any) => m.rooms && m.rooms.status !== "closed")
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    .map((m: any) => ({ ...m.rooms, userRole: m.role }));
 
-  const displayOwned = (ownedRooms && ownedRooms.length > 0) ? ownedRooms : DUMMY_OWNED;
-  const displayJoined = joinedRoomsRaw.length > 0 ? joinedRoomsRaw : DUMMY_JOINED;
+  const owned = ownedRooms ?? [];
 
   return (
-    <div
-      className="max-w-3xl mx-auto px-6 pt-8 pb-16"
-      style={{ color: "var(--color-text-primary)" }}
-    >
-      {/* Header */}
-      <div className="flex items-center justify-between mb-1">
-        <h1
-          className="font-semibold tracking-tight"
-          style={{ fontSize: "var(--text-page)" }}
-        >
-          My Rooms
-        </h1>
-        <CreateRoomDialog />
-      </div>
-      <p
-        className="mb-8"
-        style={{ fontSize: "var(--text-sm)", color: "var(--color-text-muted)" }}
-      >
-        Rooms you own and rooms you've joined
-      </p>
+    <Page>
+      <PageHeader
+        title="My rooms"
+        description="Rooms you run and rooms you've joined."
+        actions={<CreateRoomButton userId={user.id} />}
+      />
 
-      {/* Owned rooms */}
-      <section className="mb-10">
-        <h2
-          className="font-medium mb-3"
-          style={{ fontSize: "var(--text-section)", color: "var(--color-text-primary)" }}
-        >
-          Owned
-          <span className="ml-1.5" style={{ color: "var(--color-text-muted)", fontWeight: 400 }}>
-            {displayOwned.length}
-          </span>
-        </h2>
-
-        <div style={{ borderTop: "1px solid var(--color-border)" }}>
-          {displayOwned.map((room: any) => {
-            const memberCount = (room.room_members as any)?.[0]?.count ?? 0;
-            return (
-              <RoomRow
-                key={room.id}
-                room={room}
-                memberCount={memberCount}
-                role="Owner"
-                isOwner
-              />
-            );
-          })}
-        </div>
+      <section className="mb-12" aria-labelledby="owned-title">
+        <SectionHeader title={<span id="owned-title">Yours <span className="num font-normal" style={{ color: "var(--color-text-muted)" }}>{owned.length}</span></span>} />
+        {owned.length === 0 ? (
+          <EmptyState
+            icon={<DoorOpen className="w-5 h-5" />}
+            title="You haven't made a room yet"
+            body="A room gives you a shared timer, chat and goals. Invite friends or keep it private."
+            action={<CreateRoomButton userId={user.id} label="Create a room" />}
+          />
+        ) : (
+          <RoomGrid rooms={owned} isOwner />
+        )}
       </section>
 
-      {/* Joined rooms */}
-      <section>
-        <h2
-          className="font-medium mb-3"
-          style={{ fontSize: "var(--text-section)", color: "var(--color-text-primary)" }}
-        >
-          Joined
-          <span className="ml-1.5" style={{ color: "var(--color-text-muted)", fontWeight: 400 }}>
-            {displayJoined.length}
-          </span>
-        </h2>
-
-        <div style={{ borderTop: "1px solid var(--color-border)" }}>
-          {displayJoined.map((room: any) => {
-            const memberCount = room.room_members?.[0]?.count ?? 0;
-            return (
-              <RoomRow
-                key={room.id}
-                room={room}
-                memberCount={memberCount}
-                role={room.userRole === "moderator" ? "Mod" : "Member"}
-                isOwner={false}
-              />
-            );
-          })}
-        </div>
+      <section aria-labelledby="joined-title">
+        <SectionHeader title={<span id="joined-title">Joined <span className="num font-normal" style={{ color: "var(--color-text-muted)" }}>{joinedRooms.length}</span></span>} />
+        {joinedRooms.length === 0 ? (
+          <EmptyState
+            icon={<Users className="w-5 h-5" />}
+            title="No joined rooms"
+            body="Rooms you join from Discover show up here."
+            action={<Link href="/app/discover" className="btn-secondary">Browse rooms</Link>}
+          />
+        ) : (
+          <RoomGrid rooms={joinedRooms} />
+        )}
       </section>
-    </div>
+    </Page>
   );
 }
 
-function RoomRow({
-  room,
-  memberCount,
-  role,
-  isOwner,
-}: {
-  room: any;
-  memberCount: number;
-  role: string;
-  isOwner: boolean;
-}) {
-  const color = coverColor(room.cover_theme);
-
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function RoomGrid({ rooms, isOwner = false }: { rooms: any[]; isOwner?: boolean }) {
   return (
-    <div
-      className="flex items-center gap-4 py-3 px-2 transition-colors group"
-      style={{ borderBottom: "1px solid var(--color-border)" }}
-    >
-      {/* Color bar */}
-      <div
-        className="w-[3px] h-8 flex-shrink-0"
-        style={{ backgroundColor: color, borderRadius: "var(--radius-sm)" }}
-      />
-
-      {/* Name + description */}
-      <div className="flex-1 min-w-0">
-        <p
-          className="font-medium truncate"
-          style={{ fontSize: "var(--text-body)", color: "var(--color-text-primary)" }}
-        >
-          {room.name}
-        </p>
-        {room.description && (
-          <p
-            className="truncate mt-0.5"
-            style={{ fontSize: "var(--text-xs)", color: "var(--color-text-muted)" }}
-          >
-            {room.description}
-          </p>
-        )}
-      </div>
-
-      {/* Subject */}
-      <span
-        className="hidden md:block w-28 truncate text-right flex-shrink-0"
-        style={{ fontSize: "var(--text-xs)", color: "var(--color-text-secondary)" }}
-      >
-        {room.subject}
-      </span>
-
-      {/* Members */}
-      <span
-        className="flex items-center gap-1 w-14 flex-shrink-0 justify-end"
-        style={{ fontSize: "var(--text-xs)", color: "var(--color-text-muted)" }}
-      >
-        <Users className="w-3 h-3" />
-        {memberCount}/{room.capacity}
-      </span>
-
-      {/* Mode indicators */}
-      <div className="flex items-center gap-1 w-12 flex-shrink-0 justify-end">
-        {room.visibility === "private" && (
-          <Lock className="w-3 h-3" style={{ color: "var(--color-text-muted)" }} />
-        )}
-        {room.mode === "voice" && (
-          <Mic className="w-3 h-3" style={{ color: "var(--color-text-muted)" }} />
-        )}
-      </div>
-
-      {/* Role */}
-      <span
-        className="w-14 text-right flex-shrink-0"
-        style={{
-          fontSize: "var(--text-xs)",
-          color: isOwner ? "var(--color-accent)" : "var(--color-text-muted)",
-          fontWeight: isOwner ? 500 : 400,
-        }}
-      >
-        {role}
-      </span>
-
-      {/* Actions */}
-      <div className="flex items-center gap-1.5 flex-shrink-0 ml-1">
-        <Link
-          href={`/app/room/${room.id}`}
-          className="btn-primary"
-          style={{
-            padding: "4px 12px",
-            fontSize: "var(--text-xs)",
-            borderRadius: "var(--radius-sm)",
-            textDecoration: "none",
-          }}
-        >
-          Enter
-        </Link>
-        {isOwner && (
-          <Link
-            href={`/app/room/${room.id}/settings`}
-            className="p-1.5 transition-colors"
-            style={{
-              borderRadius: "var(--radius-sm)",
-              color: "var(--color-text-muted)",
-            }}
-          >
-            <Settings className="w-3.5 h-3.5" />
-          </Link>
-        )}
-      </div>
-    </div>
+    <ul className="grid gap-5 grid-cols-1 sm:grid-cols-2 xl:grid-cols-3">
+      {rooms.map((room, i) => {
+        const memberCount = room.room_members?.[0]?.count ?? 0;
+        const role = isOwner ? "Owner" : room.userRole === "moderator" ? "Moderator" : "Member";
+        return (
+          <li key={room.id} className={`rise rise-${Math.min(i + 1, 5)}`}>
+            <article className="card card-hover relative flex flex-col p-2 h-full">
+              <div
+                className="rounded-[14px] p-4 min-h-[120px] flex flex-col justify-between"
+                style={{ backgroundColor: coverTile(room.cover_theme) }}
+              >
+                <div className="flex items-center gap-2">
+                  <span className="tag">{role}</span>
+                  {room.visibility === "private" && (
+                    <span className="tag"><Lock className="w-3 h-3" aria-hidden="true" />Private</span>
+                  )}
+                  {room.mode === "voice" && (
+                    <span className="tag"><Mic className="w-3 h-3" aria-hidden="true" />Voice</span>
+                  )}
+                </div>
+                <h3 className="mt-5 text-[17px] leading-snug line-clamp-2">{room.name}</h3>
+              </div>
+              <div className="px-3 pt-3 pb-2 flex items-center gap-2">
+                <span className="text-[13px] truncate" style={{ color: "var(--color-text-secondary)" }}>{room.subject}</span>
+                <span className="ml-auto flex items-center gap-1 text-[13px] num" style={{ color: "var(--color-text-secondary)" }}>
+                  <Users className="w-3.5 h-3.5" aria-hidden="true" />{memberCount}/{room.capacity}
+                </span>
+                {isOwner && (
+                  <Link
+                    href={`/app/room/${room.id}/settings`}
+                    className="icon-btn relative z-10 !w-[34px] !h-[34px]"
+                    aria-label={`Settings for ${room.name}`}
+                  >
+                    <Settings className="w-4 h-4" />
+                  </Link>
+                )}
+                <Link
+                  href={`/app/room/${room.id}`}
+                  className="btn-primary relative z-10"
+                  style={{ minHeight: 34, padding: "0 14px", fontSize: 13 }}
+                >
+                  Enter <ArrowUpRight className="w-3.5 h-3.5" />
+                </Link>
+              </div>
+            </article>
+          </li>
+        );
+      })}
+    </ul>
   );
 }

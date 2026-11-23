@@ -80,17 +80,31 @@ export const STUDY_INTERESTS = [
 ] as const;
 
 export const COVER_THEMES = [
-  { id: "purple", label: "Violet", bg: "from-purple-900/60 to-indigo-900/60" },
-  { id: "blue", label: "Ocean", bg: "from-blue-900/60 to-cyan-900/60" },
-  { id: "green", label: "Forest", bg: "from-emerald-900/60 to-teal-900/60" },
-  { id: "amber", label: "Warm", bg: "from-amber-900/60 to-orange-900/60" },
-  { id: "rose", label: "Rose", bg: "from-rose-900/60 to-pink-900/60" },
-  { id: "slate", label: "Slate", bg: "from-slate-800/60 to-slate-900/60" },
+  { id: "purple", label: "Lavender", tile: "var(--tile-lavender)" },
+  { id: "blue",   label: "Sky",      tile: "var(--tile-sky)" },
+  { id: "green",  label: "Mint",     tile: "var(--tile-mint)" },
+  { id: "amber",  label: "Butter",   tile: "var(--tile-butter)" },
+  { id: "rose",   label: "Rose",     tile: "var(--tile-rose)" },
+  { id: "slate",  label: "Stone",    tile: "var(--tile-stone)" },
 ] as const;
 
-export function getCoverThemeClasses(theme: string): string {
+/** Soft tile colour for a room's cover theme (a CSS variable). */
+export function coverTile(theme: string | null | undefined): string {
+  if (theme === "peach") return "var(--tile-peach)";
   const found = COVER_THEMES.find((t) => t.id === theme);
-  return found?.bg ?? COVER_THEMES[0].bg;
+  return found?.tile ?? "var(--tile-stone)";
+}
+
+/** Tile colour picked from any string (a subject, a goal) so it stays stable. */
+const TILE_ROTATION = [
+  "var(--tile-lavender)", "var(--tile-mint)", "var(--tile-butter)",
+  "var(--tile-peach)", "var(--tile-sky)", "var(--tile-rose)",
+];
+export function tileFor(key: string | null | undefined): string {
+  const k = key ?? "";
+  let h = 0;
+  for (let i = 0; i < k.length; i++) h = (h * 31 + k.charCodeAt(i)) >>> 0;
+  return TILE_ROTATION[h % TILE_ROTATION.length];
 }
 
 export type CoverTheme = (typeof COVER_THEMES)[number]["id"];

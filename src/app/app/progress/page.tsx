@@ -43,8 +43,9 @@ export default async function ProgressPage() {
   const activeGoals = (goals ?? []).filter((g) => g.status === "in_progress").length;
 
   // Week focus
+  const weekStartKey = `${startOfWeek.getFullYear()}-${String(startOfWeek.getMonth() + 1).padStart(2, "0")}-${String(startOfWeek.getDate()).padStart(2, "0")}`;
   const weekSeconds = (focusRecords ?? [])
-    .filter((r) => new Date(r.date) >= startOfWeek)
+    .filter((r) => r.date >= weekStartKey)
     .reduce((s, r) => s + r.total_seconds, 0);
 
   return (

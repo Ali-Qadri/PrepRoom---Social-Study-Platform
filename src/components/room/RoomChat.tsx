@@ -317,8 +317,8 @@ export function RoomChat({
                     <div
                       className={`px-3 py-2 rounded-2xl text-sm leading-relaxed ${
                         isMe
-                          ? "bg-accent text-white rounded-br-sm"
-                          : "bg-card text-text-primary rounded-bl-sm"
+                          ? "bg-ink text-[var(--color-on-accent)] rounded-br-md"
+                          : "bg-sunken text-text-primary rounded-bl-md"
                       } ${mi === 0 && !isMe ? "rounded-tl-sm" : ""} ${mi === 0 && isMe ? "rounded-tr-sm" : ""}`}
                     >
                       {renderContent(msg.content)}
@@ -356,7 +356,7 @@ export function RoomChat({
               exit={{ opacity: 0, y: 4 }}
               className="flex items-center gap-2"
             >
-              <div className="flex gap-1 items-center bg-card rounded-full px-3 py-2">
+              <div className="flex gap-1 items-center bg-sunken rounded-full px-3 py-2">
                 {[0, 1, 2].map((i) => (
                   <motion.span
                     key={i}
@@ -386,7 +386,7 @@ export function RoomChat({
       />
 
       {/* Input area */}
-      <div className="p-3 bg-sidebar" style={{ borderTop: "1px solid var(--color-border)" }}>
+      <div className="p-3" style={{ borderTop: "1px solid var(--color-border)" }}>
         {isMuted ? (
           <div
             className="flex items-center justify-center gap-2 rounded-xl px-3 py-3"
@@ -417,7 +417,7 @@ export function RoomChat({
           >
             <motion.div
               className="w-2.5 h-2.5 rounded-full"
-              style={{ backgroundColor: "#EF4444" }}
+              style={{ backgroundColor: "var(--color-destructive)" }}
               animate={{ opacity: [1, 0.3, 1] }}
               transition={{ duration: 1, repeat: Infinity }}
             />
@@ -438,7 +438,7 @@ export function RoomChat({
                 className="p-1.5 rounded-lg transition-colors"
                 style={{ color: "var(--color-text-muted)" }}
                 onMouseEnter={(e) => {
-                  (e.currentTarget as HTMLButtonElement).style.color = "#EF4444";
+                  (e.currentTarget as HTMLButtonElement).style.color = "var(--color-destructive)";
                 }}
                 onMouseLeave={(e) => {
                   (e.currentTarget as HTMLButtonElement).style.color = "var(--color-text-muted)";
@@ -477,7 +477,7 @@ export function RoomChat({
                     backgroundColor: "var(--color-elevated)",
                     border: "1px solid var(--color-border)",
                     borderRadius: "var(--radius-lg)",
-                    boxShadow: "0 4px 16px rgba(0,0,0,0.1)",
+                    boxShadow: "var(--shadow-float)",
                     maxHeight: 260,
                   }}
                 >
@@ -614,7 +614,7 @@ export function RoomChat({
                 value={input}
                 onChange={handleInput}
                 onKeyDown={handleKeyDown}
-                placeholder="Message the room…"
+                placeholder="Message the room"
                 rows={1}
                 className="flex-1 bg-transparent text-sm text-text-primary placeholder-text-muted resize-none outline-none leading-relaxed min-h-[22px]"
                 style={{ maxHeight: "120px" }}
@@ -622,16 +622,17 @@ export function RoomChat({
               <button
                 onClick={() => sendMessage()}
                 disabled={!input.trim() || sending}
-                className="shrink-0 w-7 h-7 rounded-lg disabled:opacity-30 disabled:cursor-not-allowed transition-colors flex items-center justify-center"
-                style={{ backgroundColor: "var(--color-accent)" }}
+                className="shrink-0 w-9 h-9 rounded-full disabled:opacity-30 disabled:cursor-not-allowed transition-colors flex items-center justify-center"
+                aria-label="Send message"
+                style={{ backgroundColor: "var(--color-ink)", color: "var(--color-on-accent)" }}
               >
                 <svg width="13" height="13" viewBox="0 0 13 13" fill="none">
-                  <path d="M11.5 1.5L1.5 6.5L6 7.5L7 12L11.5 1.5Z" fill="white" />
+                  <path d="M11.5 1.5L1.5 6.5L6 7.5L7 12L11.5 1.5Z" fill="currentColor" />
                 </svg>
               </button>
             </div>
-            <p className="text-[10px] text-text-muted mt-1.5 text-center">
-              Enter to send · Shift+Enter for new line
+            <p className="text-[11px] text-text-muted mt-1.5 text-center">
+              Enter to send, Shift+Enter for a new line
             </p>
           </>
         )}

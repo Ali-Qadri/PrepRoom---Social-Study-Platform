@@ -3,11 +3,12 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { BookOpen, Eye, EyeOff } from "lucide-react";
+import { Eye, EyeOff } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { AuthShell } from "@/components/layout/AuthShell";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -49,25 +50,25 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="min-h-screen bg-background flex items-center justify-center p-4">
-      <div className="w-full max-w-sm">
-        <div className="text-center mb-8">
-          <Link href="/" className="inline-flex items-center gap-2 mb-6">
-            <div className="w-8 h-8 rounded-lg bg-accent flex items-center justify-center">
-              <BookOpen className="w-4 h-4 text-white" />
-            </div>
-            <span className="font-bold">PrepRoom</span>
+    <AuthShell
+      title="Welcome back"
+      subtitle={<>Sign in to your account</>}
+      footer={
+        <p>
+          Don&apos;t have an account?{" "}
+          <Link href="/auth/signup" className="font-medium text-text-primary underline underline-offset-4">
+            Create one
           </Link>
-          <h1 className="text-xl font-bold mb-1">Welcome back</h1>
-          <p className="text-sm text-text-secondary">Sign in to your account</p>
-        </div>
+        </p>
+      }
+    >
 
-        <div className="bg-card border border-white/[0.07] rounded-xl p-6 space-y-4">
+        <div className="space-y-5">
           {/* Google */}
           <Button
             type="button"
             variant="secondary"
-            className="w-full"
+            className="w-full h-12"
             onClick={handleGoogle}
             loading={googleLoading}
           >
@@ -82,10 +83,10 @@ export default function LoginPage() {
 
           <div className="relative">
             <div className="absolute inset-0 flex items-center">
-              <div className="w-full border-t border-white/[0.07]" />
+              <div className="w-full border-t border-[var(--color-border)]" />
             </div>
             <div className="relative flex justify-center">
-              <span className="bg-card px-3 text-xs text-text-muted">or</span>
+              <span className="bg-background px-3 text-[13px] text-text-muted">or</span>
             </div>
           </div>
 
@@ -105,7 +106,7 @@ export default function LoginPage() {
             <div className="space-y-1.5">
               <div className="flex items-center justify-between">
                 <Label htmlFor="password">Password</Label>
-                <Link href="/auth/forgot-password" className="text-xs text-accent hover:text-accent-light transition-colors">
+                <Link href="/auth/forgot-password" className="text-[13px] text-text-secondary underline underline-offset-4 hover:text-text-primary">
                   Forgot password?
                 </Link>
               </div>
@@ -113,7 +114,7 @@ export default function LoginPage() {
                 <Input
                   id="password"
                   type={showPassword ? "text" : "password"}
-                  placeholder="••••••••"
+                  placeholder="Your password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   required
@@ -122,7 +123,8 @@ export default function LoginPage() {
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-text-muted hover:text-text-secondary"
+                  className="absolute right-2 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full flex items-center justify-center text-text-muted hover:text-text-primary"
+                  aria-label={showPassword ? "Hide password" : "Show password"}
                 >
                   {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
@@ -130,24 +132,17 @@ export default function LoginPage() {
             </div>
 
             {error && (
-              <p className="text-xs text-error bg-error/10 border border-error/20 rounded-md px-3 py-2">
+              <p role="alert" className="text-[13px] text-error bg-error-muted rounded-xl px-4 py-3">
                 {error}
               </p>
             )}
 
-            <Button type="submit" className="w-full" loading={loading}>
+            <Button type="submit" className="w-full h-12" loading={loading}>
               Sign in
             </Button>
           </form>
         </div>
 
-        <p className="text-center text-sm text-text-secondary mt-5">
-          Don&apos;t have an account?{" "}
-          <Link href="/auth/signup" className="text-accent hover:text-accent-light transition-colors">
-            Create one
-          </Link>
-        </p>
-      </div>
-    </div>
+    </AuthShell>
   );
 }

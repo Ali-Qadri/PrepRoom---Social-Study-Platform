@@ -2,11 +2,12 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { BookOpen, ArrowLeft, CheckCircle2 } from "lucide-react";
+import { ArrowLeft, CheckCircle2 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { AuthShell } from "@/components/layout/AuthShell";
 
 export default function ForgotPasswordPage() {
   const supabase = createClient();
@@ -33,26 +34,26 @@ export default function ForgotPasswordPage() {
   }
 
   return (
-    <div className="min-h-screen bg-background flex items-center justify-center p-4">
-      <div className="w-full max-w-sm">
-        <div className="text-center mb-8">
-          <Link href="/" className="inline-flex items-center gap-2 mb-6">
-            <div className="w-8 h-8 rounded-lg bg-accent flex items-center justify-center">
-              <BookOpen className="w-4 h-4 text-white" />
-            </div>
-            <span className="font-bold">PrepRoom</span>
+    <AuthShell
+      title="Reset your password"
+      subtitle={<>We&apos;ll send you a reset link</>}
+      footer={
+        <div>
+          <Link href="/auth/login" className="btn-ghost -ml-3">
+            <ArrowLeft className="w-3.5 h-3.5" />
+            Back to sign in
           </Link>
-          <h1 className="text-xl font-bold mb-1">Reset your password</h1>
-          <p className="text-sm text-text-secondary">We&apos;ll send you a reset link</p>
         </div>
+      }
+    >
 
-        <div className="bg-card border border-white/[0.07] rounded-xl p-6">
+        <div className="">
           {sent ? (
-            <div className="text-center py-2">
-              <div className="w-10 h-10 rounded-full bg-success/10 flex items-center justify-center mx-auto mb-3">
-                <CheckCircle2 className="w-5 h-5 text-success" />
+            <div role="status">
+              <div className="w-12 h-12 rounded-2xl flex items-center justify-center mb-4" style={{ backgroundColor: "var(--tile-mint)" }}>
+                <CheckCircle2 className="w-6 h-6" />
               </div>
-              <p className="text-sm text-text-secondary">
+              <p className="text-text-secondary">
                 If <strong className="text-text-primary">{email}</strong> has an account,
                 you&apos;ll receive a reset link shortly.
               </p>
@@ -72,25 +73,18 @@ export default function ForgotPasswordPage() {
               </div>
 
               {error && (
-                <p className="text-xs text-error bg-error/10 border border-error/20 rounded-md px-3 py-2">
+                <p role="alert" className="text-[13px] text-error bg-error-muted rounded-xl px-4 py-3">
                   {error}
                 </p>
               )}
 
-              <Button type="submit" className="w-full" loading={loading}>
+              <Button type="submit" className="w-full h-12" loading={loading}>
                 Send reset link
               </Button>
             </form>
           )}
         </div>
 
-        <div className="text-center mt-5">
-          <Link href="/auth/login" className="inline-flex items-center gap-1.5 text-sm text-text-secondary hover:text-text-primary transition-colors">
-            <ArrowLeft className="w-3.5 h-3.5" />
-            Back to login
-          </Link>
-        </div>
-      </div>
-    </div>
+    </AuthShell>
   );
 }

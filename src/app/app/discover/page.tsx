@@ -2,7 +2,12 @@ import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
 import { DiscoverRoomsClient } from "./DiscoverRoomsClient";
 
-export default async function DiscoverPage() {
+export default async function DiscoverPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ q?: string }>;
+}) {
+  const { q } = await searchParams;
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/auth/login");
@@ -19,5 +24,5 @@ export default async function DiscoverPage() {
     .eq("status", "active")
     .order("created_at", { ascending: false });
 
-  return <DiscoverRoomsClient initialRooms={rooms ?? []} userId={user.id} />;
+  return <DiscoverRoomsClient key={q ?? ""} initialRooms={rooms ?? []} userId={user.id} initialQuery={q ?? ""} />;
 }

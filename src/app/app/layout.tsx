@@ -1,6 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
 import { AppSidebar } from "@/components/layout/AppSidebar";
+import { AppTopbar } from "@/components/layout/AppTopbar";
 import { MobileNav } from "@/components/layout/MobileNav";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
@@ -22,17 +23,14 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   }
 
   return (
-    <div className="flex h-screen overflow-hidden" style={{ backgroundColor: "var(--color-background)" }}>
-      {/* Desktop Sidebar */}
-      <AppSidebar profile={profile} />
+    <div className="flex h-[100dvh] overflow-hidden" style={{ backgroundColor: "var(--color-background)" }}>
+      <AppSidebar />
 
-      {/* Main content */}
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
+        <AppTopbar profile={profile} />
         <main className="flex-1 overflow-y-auto">
           {children}
         </main>
-
-        {/* Mobile bottom nav */}
         <MobileNav />
       </div>
     </div>

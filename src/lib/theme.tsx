@@ -17,8 +17,8 @@ interface ThemeContextValue {
 }
 
 const ThemeContext = createContext<ThemeContextValue>({
-  theme: "dark",
-  resolvedTheme: "dark",
+  theme: "light",
+  resolvedTheme: "light",
   setTheme: () => {},
 });
 
@@ -32,12 +32,12 @@ function getResolved(t: Theme): "dark" | "light" {
 }
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const [theme, setThemeState] = useState<Theme>("dark");
-  const [resolvedTheme, setResolvedTheme] = useState<"dark" | "light">("dark");
+  const [theme, setThemeState] = useState<Theme>("light");
+  const [resolvedTheme, setResolvedTheme] = useState<"dark" | "light">("light");
 
   // Read stored preference on mount
   useEffect(() => {
-    const stored = (localStorage.getItem("preproom-theme") as Theme) || "dark";
+    const stored = (localStorage.getItem("preproom-theme") as Theme) || "light";
     setThemeState(stored);
     const resolved = getResolved(stored);
     setResolvedTheme(resolved);

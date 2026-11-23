@@ -130,14 +130,13 @@ export function RoomGoals({ userId, initialGoal }: RoomGoalsProps) {
                   <button
                     onClick={addGoal}
                     disabled={!newTitle.trim() || saving}
-                    className="flex-1 py-1.5 text-xs font-semibold rounded-lg text-white disabled:opacity-50 transition-colors"
-                    style={{ backgroundColor: "var(--color-goals)" }}
+                    className="btn-primary flex-1"
                   >
                     Add
                   </button>
                   <button
                     onClick={() => { setAdding(false); setNewTitle(""); }}
-                    className="flex-1 py-1.5 text-xs font-medium rounded-lg bg-elevated text-text-secondary hover:text-text-primary transition-colors"
+                    className="btn-ghost flex-1"
                   >
                     Cancel
                   </button>
@@ -190,14 +189,14 @@ export function RoomGoals({ userId, initialGoal }: RoomGoalsProps) {
             >
               <button
                 onClick={() => toggleComplete(goal)}
-                className="mt-0.5 w-4 h-4 rounded-full border-2 shrink-0 transition-colors"
+                className="mt-0.5 w-5 h-5 rounded-full border-2 shrink-0 transition-colors"
                 style={goal.status === "completed"
-                  ? { backgroundColor: "var(--color-goals)", borderColor: "var(--color-goals)" }
+                  ? { backgroundColor: "var(--color-ink)", borderColor: "var(--color-ink)", color: "var(--color-on-accent)" }
                   : { borderColor: "var(--color-border-hover)" }
                 }
               >
                 {goal.status === "completed" && (
-                  <svg className="w-full h-full text-white p-0.5" viewBox="0 0 12 12" fill="none">
+                  <svg className="w-full h-full p-0.5" viewBox="0 0 12 12" fill="none">
                     <path d="M2 6L5 9L10 3" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
                   </svg>
                 )}

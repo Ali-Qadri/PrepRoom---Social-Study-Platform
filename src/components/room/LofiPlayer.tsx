@@ -209,27 +209,22 @@ export function LofiPlayer({
 
   return (
     <div
-      className="overflow-hidden"
-      style={{
-        borderRadius: "var(--radius-md)",
-        border: "1px solid var(--color-border)",
-        backgroundColor: "var(--color-surface)",
-      }}
+      className="card overflow-hidden"
     >
       {/* Compact bar */}
       <div
-        className="flex items-center gap-3 px-3 py-2.5 cursor-pointer"
+        className="flex items-center gap-3 px-4 py-3 cursor-pointer hover-bg-row"
         onClick={() => setExpanded((v) => !v)}
-        style={{ minHeight: 44 }}
+        style={{ minHeight: 64 }}
       >
         <div
-          className="w-7 h-7 rounded-md flex items-center justify-center flex-shrink-0"
-          style={{ backgroundColor: "var(--color-accent-muted)" }}
+          className="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0"
+          style={{ backgroundColor: "var(--tile-lavender)" }}
         >
           {track.isStream ? (
-            <Radio size={14} style={{ color: "var(--color-music)" }} />
+            <Radio size={16} style={{ color: "var(--color-text-primary)" }} />
           ) : (
-            <Music size={14} style={{ color: "var(--color-music)" }} />
+            <Music size={16} style={{ color: "var(--color-text-primary)" }} />
           )}
         </div>
 
@@ -329,10 +324,11 @@ export function LofiPlayer({
               )}
               <button
                 onClick={togglePlay}
-                className="p-2 rounded-full transition-colors"
+                className="w-11 h-11 rounded-full flex items-center justify-center"
+                aria-label={playing ? "Pause music" : "Play music"}
                 style={{
-                  backgroundColor: "var(--color-music)",
-                  color: "#fff",
+                  backgroundColor: "var(--color-ink)",
+                  color: "var(--color-on-accent)",
                 }}
               >
                 {playing ? <Pause size={18} /> : <Play size={18} />}
@@ -375,7 +371,7 @@ export function LofiPlayer({
                 }}
                 className="flex-1 h-1 rounded-full appearance-none cursor-pointer"
                 style={{
-                  background: `linear-gradient(to right, var(--color-music) ${(muted ? 0 : volume) * 100}%, var(--color-border) ${(muted ? 0 : volume) * 100}%)`,
+                  background: `linear-gradient(to right, var(--color-ink) ${(muted ? 0 : volume) * 100}%, var(--color-border) ${(muted ? 0 : volume) * 100}%)`,
                 }}
               />
               <span
@@ -422,7 +418,7 @@ export function LofiPlayer({
                         textAlign: "center",
                       }}
                     >
-                      {isCurrent && playing ? "♪" : idx + 1}
+                      {idx + 1}
                     </span>
                     <div className="flex-1 min-w-0">
                       <p
@@ -474,7 +470,7 @@ export function LofiPlayer({
                 className="px-3 py-2 text-center"
                 style={{
                   fontSize: "var(--text-xs)",
-                  color: "#ef4444",
+                  color: "var(--color-error)",
                   borderTop: "1px solid var(--color-border)",
                 }}
               >

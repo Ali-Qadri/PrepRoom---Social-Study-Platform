@@ -2,22 +2,11 @@
 
 import { useState, useMemo } from "react";
 import Link from "next/link";
-import { Search, Plus, Users, Mic, X } from "lucide-react";
-import { ROOM_SUBJECTS } from "@/lib/utils";
+import { Search, Plus, Users, Mic, MessageSquare, VolumeX, X, Compass } from "lucide-react";
+import { motion, AnimatePresence } from "framer-motion";
+import { ROOM_SUBJECTS, coverTile } from "@/lib/utils";
 import { CreateRoomDialog } from "@/components/rooms/CreateRoomDialog";
-
-const COVER_COLORS: Record<string, string> = {
-  purple: "#7C3AED",
-  blue:   "#2563EB",
-  green:  "#059669",
-  amber:  "#D97706",
-  rose:   "#E11D48",
-  slate:  "#475569",
-};
-
-function coverColor(themeId: string): string {
-  return COVER_COLORS[themeId] ?? COVER_COLORS.blue;
-}
+import { Page, PageHeader, EmptyState } from "@/components/layout/Page";
 
 type Room = {
   id: string;
@@ -33,123 +22,94 @@ type Room = {
   room_members: Array<{ count: number }>;
 };
 
-/* ── Single room row ── */
-function RoomRow({ room }: { room: Room }) {
+const MODES = [
+  { id: "All", label: "All modes", icon: null },
+  { id: "Silent", label: "Silent", icon: VolumeX },
+  { id: "Discussion", label: "Discussion", icon: MessageSquare },
+  { id: "Voice", label: "Voice", icon: Mic },
+];
+
+function ModeIcon({ mode }: { mode: string }) {
+  const m = MODES.find((x) => x.id.toLowerCase() === mode);
+  if (!m?.icon) return null;
+  return <m.icon className="w-3.5 h-3.5" aria-hidden="true" />;
+}
+
+function RoomCard({ room }: { room: Room }) {
   const memberCount = room.room_members?.[0]?.count ?? 0;
-  const color = coverColor(room.cover_theme);
   const full = memberCount >= room.capacity;
 
   return (
-    <div
-      className="flex items-center gap-4 py-3 px-4 transition-colors duration-100 group"
-      style={{
-        borderBottom: "1px solid var(--color-border)",
-      }}
-      onMouseEnter={(e) => {
-        e.currentTarget.style.backgroundColor = "var(--color-hover-bg)";
-      }}
-      onMouseLeave={(e) => {
-        e.currentTarget.style.backgroundColor = "transparent";
-      }}
+    <Link
+      href={full ? "#" : `/app/room/${room.id}`}
+      aria-disabled={full || undefined}
+      onClick={(e) => { if (full) e.preventDefault(); }}
+      className="card card-hover group flex flex-col p-2 h-full focus-ring"
     >
-      {/* Color accent bar */}
       <div
-        className="w-[3px] h-8 flex-shrink-0"
-        style={{ backgroundColor: color, borderRadius: "var(--radius-sm)" }}
-      />
+        className="rounded-[14px] p-4 flex flex-col justify-between min-h-[132px]"
+        style={{ backgroundColor: coverTile(room.cover_theme) }}
+      >
+        <div className="flex items-center justify-between gap-2">
+          <span className="tag truncate">{room.subject}</span>
+          <span className="tag capitalize flex-shrink-0">
+            <ModeIcon mode={room.mode} />
+            {room.mode}
+          </span>
+        </div>
+        <h3 className="mt-6 text-[17px] leading-snug line-clamp-2">{room.name}</h3>
+      </div>
 
-      {/* Room name + description */}
-      <div className="flex-1 min-w-0">
-        <p
-          className="font-medium truncate"
-          style={{ fontSize: "var(--text-body)", color: "var(--color-text-primary)" }}
-        >
-          {room.name}
-        </p>
-        {room.description && (
-          <p
-            className="truncate mt-0.5"
-            style={{ fontSize: "var(--text-xs)", color: "var(--color-text-muted)" }}
-          >
+      <div className="px-3 pt-3 pb-2 flex-1 flex flex-col">
+        {room.description ? (
+          <p className="text-sm line-clamp-2" style={{ color: "var(--color-text-secondary)" }}>
             {room.description}
           </p>
+        ) : (
+          <p className="text-sm" style={{ color: "var(--color-text-muted)" }}>No description</p>
         )}
-      </div>
 
-      {/* Subject */}
-      <span
-        className="hidden md:block w-32 truncate text-right flex-shrink-0"
-        style={{ fontSize: "var(--text-xs)", color: "var(--color-text-secondary)" }}
-      >
-        {room.subject}
-      </span>
-
-      {/* Host */}
-      <div className="hidden lg:flex items-center gap-1.5 w-28 flex-shrink-0">
-        {room.profiles && (
-          <>
-            <img
-              src={room.profiles.avatar_url ?? `https://api.dicebear.com/9.x/thumbs/svg?seed=${room.profiles.username}`}
-              alt={room.profiles.username}
-              className="w-4 h-4 flex-shrink-0"
-              style={{ borderRadius: "var(--radius-sm)" }}
-            />
-            <span
-              className="truncate"
-              style={{ fontSize: "var(--text-xs)", color: "var(--color-text-muted)" }}
-            >
-              {room.profiles.username}
+        <div className="mt-auto pt-4 flex items-center gap-3">
+          {room.profiles && (
+            <span className="flex items-center gap-2 min-w-0">
+              <img
+                src={room.profiles.avatar_url ?? `https://api.dicebear.com/9.x/thumbs/svg?seed=${encodeURIComponent(room.profiles.username)}`}
+                alt=""
+                className="w-6 h-6 rounded-full flex-shrink-0"
+                style={{ backgroundColor: "var(--tile-stone)" }}
+              />
+              <span className="text-[13px] truncate" style={{ color: "var(--color-text-secondary)" }}>
+                {room.profiles.username}
+              </span>
             </span>
-          </>
-        )}
+          )}
+          <span className="ml-auto flex items-center gap-1 text-[13px] num flex-shrink-0" style={{ color: "var(--color-text-secondary)" }}>
+            <Users className="w-3.5 h-3.5" aria-hidden="true" />
+            {memberCount}/{room.capacity}
+          </span>
+          <span
+            className={full ? "btn-secondary" : "btn-primary"}
+            style={{ minHeight: 34, padding: "0 14px", fontSize: 13 }}
+            aria-hidden="true"
+          >
+            {full ? "Full" : "Join"}
+          </span>
+        </div>
       </div>
-
-      {/* Members / capacity */}
-      <span
-        className="flex items-center gap-1 w-16 flex-shrink-0 justify-end"
-        style={{ fontSize: "var(--text-xs)", color: "var(--color-text-muted)" }}
-      >
-        <Users className="w-3 h-3" />
-        {memberCount}/{room.capacity}
-      </span>
-
-      {/* Mode */}
-      <span
-        className="hidden sm:flex items-center gap-1 w-20 flex-shrink-0 justify-end capitalize"
-        style={{ fontSize: "var(--text-xs)", color: "var(--color-text-muted)" }}
-      >
-        {room.mode === "voice" && <Mic className="w-3 h-3" />}
-        {room.mode}
-      </span>
-
-      {/* Join */}
-      <Link href={`/app/room/${room.id}`} className="flex-shrink-0 ml-2">
-        <button
-          className={full ? "btn-secondary" : "btn-primary"}
-          disabled={full}
-          style={{
-            padding: "4px 14px",
-            fontSize: "var(--text-xs)",
-            borderRadius: "var(--radius-sm)",
-            opacity: full ? 0.5 : 1,
-            cursor: full ? "not-allowed" : "pointer",
-          }}
-        >
-          {full ? "Full" : "Join"}
-        </button>
-      </Link>
-    </div>
+    </Link>
   );
 }
 
 export function DiscoverRoomsClient({
   initialRooms,
   userId,
+  initialQuery = "",
 }: {
   initialRooms: Room[];
   userId: string;
+  initialQuery?: string;
 }) {
-  const [search, setSearch] = useState("");
+  const [search, setSearch] = useState(initialQuery);
   const [subject, setSubject] = useState("All");
   const [mode, setMode] = useState("All");
   const [createOpen, setCreateOpen] = useState(false);
@@ -157,12 +117,14 @@ export function DiscoverRoomsClient({
   const isFiltering = !!(search || subject !== "All" || mode !== "All");
 
   const filtered = useMemo(() => {
+    const q = search.toLowerCase();
     return initialRooms.filter((room) => {
       const memberCount = room.room_members?.[0]?.count ?? 0;
       if (
-        search &&
-        !room.name.toLowerCase().includes(search.toLowerCase()) &&
-        !room.description?.toLowerCase().includes(search.toLowerCase())
+        q &&
+        !room.name.toLowerCase().includes(q) &&
+        !room.description?.toLowerCase().includes(q) &&
+        !room.subject.toLowerCase().includes(q)
       )
         return false;
       if (subject !== "All" && room.subject !== subject) return false;
@@ -186,320 +148,138 @@ export function DiscoverRoomsClient({
     setMode("All");
   }
 
-  const displayRooms = isFiltering
-    ? filtered
-    : initialRooms.filter((r) => (r.room_members?.[0]?.count ?? 0) < r.capacity);
-
   return (
-    <div
-      className="flex flex-col h-full overflow-y-auto"
-      style={{ color: "var(--color-text-primary)" }}
-    >
-      {/* ── Page header ── */}
-      <div className="px-6 pt-8 pb-5 flex-shrink-0">
-        <div className="flex items-center justify-between gap-4 max-w-5xl">
-          <h1
-            className="font-semibold tracking-tight"
-            style={{ fontSize: "var(--text-page)" }}
-          >
-            Discover
-          </h1>
-          <button
-            onClick={() => setCreateOpen(true)}
-            className="btn-primary flex items-center gap-1.5"
-            style={{
-              padding: "6px 14px",
-              fontSize: "var(--text-xs)",
-              borderRadius: "var(--radius-sm)",
-            }}
-          >
-            <Plus className="w-3.5 h-3.5" />
-            New room
+    <Page>
+      <PageHeader
+        title="Discover"
+        description="Find a room for your subject, or start your own."
+        actions={
+          <button onClick={() => setCreateOpen(true)} className="btn-primary">
+            <Plus className="w-4 h-4" /> New room
           </button>
-        </div>
-        <p
-          className="mt-1"
-          style={{ fontSize: "var(--text-sm)", color: "var(--color-text-muted)" }}
-        >
-          Find a room, or start one for your subject.
-        </p>
-      </div>
+        }
+      />
 
-      {/* ── Filter row ── */}
-      <div
-        className="px-6 pb-4 flex-shrink-0"
-        style={{ borderBottom: "1px solid var(--color-border)" }}
-      >
-        <div className="flex items-center gap-3 max-w-5xl flex-wrap">
-          {/* Search */}
-          <div className="relative flex-shrink-0" style={{ width: "200px" }}>
+      {/* Filters */}
+      <div className="rise rise-1 flex flex-col gap-3 mb-8">
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="relative w-full sm:w-[300px]">
             <Search
-              className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 pointer-events-none"
+              className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 pointer-events-none"
               style={{ color: "var(--color-text-muted)" }}
+              aria-hidden="true"
             />
+            <label htmlFor="discover-search" className="sr-only">Search rooms</label>
             <input
-              placeholder="Search rooms…"
+              id="discover-search"
+              placeholder="Search rooms"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="w-full h-8 pl-8 pr-3 outline-none"
-              style={{
-                fontSize: "var(--text-xs)",
-                backgroundColor: "var(--color-surface)",
-                border: "1px solid var(--color-border)",
-                borderRadius: "var(--radius-sm)",
-                color: "var(--color-text-primary)",
-              }}
-              onFocus={(e) =>
-                (e.currentTarget.style.borderColor = "rgba(13,148,136,0.5)")
-              }
-              onBlur={(e) =>
-                (e.currentTarget.style.borderColor = "var(--color-border)")
-              }
+              className="input-base"
+              style={{ paddingLeft: 42, borderRadius: "var(--radius-pill)" }}
             />
           </div>
-
-          {/* Divider */}
-          <div
-            className="w-px h-5 flex-shrink-0"
-            style={{ backgroundColor: "var(--color-border)" }}
-          />
-
-          {/* Subject tabs — compact inline */}
-          <div className="flex items-center gap-1 overflow-x-auto flex-1 min-w-0 no-scrollbar">
-            {["All", ...ROOM_SUBJECTS].map((s) => {
-              const active = subject === s;
-              const count = s === "All" ? initialRooms.length : (subjectCounts[s] ?? 0);
+          <div className="flex items-center gap-1 p-1 rounded-full" style={{ backgroundColor: "var(--color-sunken)" }} role="group" aria-label="Mode">
+            {MODES.map((m) => {
+              const active = mode === m.id;
               return (
                 <button
-                  key={s}
-                  onClick={() => setSubject(s)}
-                  className="flex-shrink-0 px-2.5 py-1 transition-colors duration-100 whitespace-nowrap"
-                  style={{
-                    fontSize: "var(--text-xs)",
-                    borderRadius: "var(--radius-sm)",
-                    backgroundColor: active
-                      ? "var(--color-accent-muted)"
-                      : "transparent",
-                    color: active
-                      ? "var(--color-accent)"
-                      : "var(--color-text-secondary)",
-                    fontWeight: active ? 600 : 400,
-                  }}
-                  onMouseEnter={(e) => {
-                    if (!active)
-                      e.currentTarget.style.backgroundColor =
-                        "var(--color-hover-bg)";
-                  }}
-                  onMouseLeave={(e) => {
-                    if (!active)
-                      e.currentTarget.style.backgroundColor = "transparent";
-                  }}
+                  key={m.id}
+                  onClick={() => setMode(m.id)}
+                  aria-pressed={active}
+                  className="relative h-9 px-3.5 rounded-full text-[13px] font-medium flex items-center gap-1.5"
+                  style={{ color: active ? "var(--color-text-primary)" : "var(--color-text-secondary)" }}
                 >
-                  {s}
-                  {count > 0 && (
-                    <span
-                      className="ml-1"
-                      style={{
-                        fontSize: "11px",
-                        color: active
-                          ? "var(--color-accent)"
-                          : "var(--color-text-muted)",
-                        opacity: 0.7,
-                      }}
-                    >
-                      {count}
-                    </span>
+                  {active && (
+                    <motion.span
+                      layoutId="mode-pill"
+                      className="absolute inset-0 rounded-full"
+                      style={{ backgroundColor: "var(--color-surface)", boxShadow: "var(--shadow-card)" }}
+                      transition={{ type: "spring", stiffness: 500, damping: 40 }}
+                    />
                   )}
+                  {m.icon && <m.icon className="relative w-3.5 h-3.5" aria-hidden="true" />}
+                  <span className="relative">{m.label}</span>
                 </button>
               );
             })}
           </div>
-
-          {/* Mode text tabs */}
-          <div
-            className="w-px h-5 flex-shrink-0"
-            style={{ backgroundColor: "var(--color-border)" }}
-          />
-          {["All", "Silent", "Discussion", "Voice"].map((m) => {
-            const active = mode === m;
-            return (
-              <button
-                key={m}
-                onClick={() => setMode(m)}
-                className="flex-shrink-0 px-2 py-1 transition-colors duration-100"
-                style={{
-                  fontSize: "var(--text-xs)",
-                  borderRadius: "var(--radius-sm)",
-                  backgroundColor: active
-                    ? "var(--color-accent-muted)"
-                    : "transparent",
-                  color: active
-                    ? "var(--color-accent)"
-                    : "var(--color-text-secondary)",
-                  fontWeight: active ? 600 : 400,
-                }}
-                onMouseEnter={(e) => {
-                  if (!active)
-                    e.currentTarget.style.backgroundColor =
-                      "var(--color-hover-bg)";
-                }}
-                onMouseLeave={(e) => {
-                  if (!active)
-                    e.currentTarget.style.backgroundColor = "transparent";
-                }}
-              >
-                {m === "Voice" && <Mic className="w-3 h-3 inline mr-1" />}
-                {m === "All" ? "All modes" : m}
-              </button>
-            );
-          })}
-
           {isFiltering && (
-            <button
-              onClick={clearFilters}
-              className="flex items-center gap-1 px-2 py-1 flex-shrink-0 transition-colors"
-              style={{
-                fontSize: "var(--text-xs)",
-                color: "var(--color-text-muted)",
-                borderRadius: "var(--radius-sm)",
-              }}
-              onMouseEnter={(e) =>
-                (e.currentTarget.style.backgroundColor = "var(--color-hover-bg)")
-              }
-              onMouseLeave={(e) =>
-                (e.currentTarget.style.backgroundColor = "transparent")
-              }
-            >
-              <X className="w-3 h-3" />
-              Clear
+            <button onClick={clearFilters} className="btn-ghost" style={{ minHeight: 36 }}>
+              <X className="w-4 h-4" /> Clear
             </button>
           )}
         </div>
+
+        <div className="flex items-center gap-2 overflow-x-auto scrollbar-none -mx-5 px-5 md:mx-0 md:px-0" role="group" aria-label="Subject">
+          {["All", ...ROOM_SUBJECTS].map((s) => {
+            const count = s === "All" ? initialRooms.length : (subjectCounts[s] ?? 0);
+            return (
+              <button
+                key={s}
+                onClick={() => setSubject(s)}
+                aria-pressed={subject === s}
+                className="chip flex-shrink-0"
+              >
+                {s}
+                {count > 0 && <span className="num opacity-60">{count}</span>}
+              </button>
+            );
+          })}
+        </div>
       </div>
 
-      {/* ── Room list ── */}
-      <div className="flex-1 min-h-0">
-        {displayRooms.length > 0 ? (
-          <div className="max-w-5xl">
-            {/* Column headers */}
-            <div
-              className="flex items-center gap-4 py-2 px-4"
-              style={{
-                fontSize: "11px",
-                fontWeight: 500,
-                color: "var(--color-text-muted)",
-                textTransform: "uppercase" as const,
-                letterSpacing: "0.05em",
-                borderBottom: "1px solid var(--color-border)",
-              }}
-            >
-              <div className="w-[3px] flex-shrink-0" />
-              <div className="flex-1 min-w-0">Room</div>
-              <span className="hidden md:block w-32 text-right flex-shrink-0">
-                Subject
-              </span>
-              <span className="hidden lg:block w-28 flex-shrink-0">Host</span>
-              <span className="w-16 text-right flex-shrink-0">Size</span>
-              <span className="hidden sm:block w-20 text-right flex-shrink-0">
-                Mode
-              </span>
-              <span className="w-16 ml-2 flex-shrink-0" />
+      {/* Rooms */}
+      {filtered.length > 0 ? (
+        <>
+          <motion.ul layout className="grid gap-5 grid-cols-1 sm:grid-cols-2 xl:grid-cols-3">
+            <AnimatePresence initial={false}>
+              {filtered.map((room, i) => (
+                <motion.li
+                  key={room.id}
+                  layout
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, scale: 0.97 }}
+                  transition={{ duration: 0.25, delay: Math.min(i, 8) * 0.03 }}
+                >
+                  <RoomCard room={room} />
+                </motion.li>
+              ))}
+            </AnimatePresence>
+          </motion.ul>
+          {isFiltering && (
+            <p className="mt-6 text-[13px] num" style={{ color: "var(--color-text-muted)" }}>
+              {filtered.length} room{filtered.length !== 1 ? "s" : ""} found
+            </p>
+          )}
+        </>
+      ) : isFiltering ? (
+        <EmptyState
+          icon={<Search className="w-5 h-5" />}
+          title="No rooms match these filters"
+          body="Try another subject or mode, or start a room yourself."
+          action={
+            <div className="flex gap-2">
+              <button onClick={clearFilters} className="btn-secondary">Clear filters</button>
+              <button onClick={() => setCreateOpen(true)} className="btn-primary">Create a room</button>
             </div>
-
-            {/* Room rows */}
-            {displayRooms.map((room) => (
-              <RoomRow key={room.id} room={room} />
-            ))}
-
-            {/* Result count */}
-            {isFiltering && (
-              <div
-                className="py-3 px-4"
-                style={{
-                  fontSize: "var(--text-xs)",
-                  color: "var(--color-text-muted)",
-                }}
-              >
-                {filtered.length} result{filtered.length !== 1 ? "s" : ""}
-              </div>
-            )}
-          </div>
-        ) : isFiltering ? (
-          /* No results */
-          <div className="px-6 py-16 text-center max-w-md mx-auto">
-            <p
-              className="font-medium"
-              style={{ fontSize: "var(--text-body)", color: "var(--color-text-primary)" }}
-            >
-              No rooms match your filters
-            </p>
-            <p
-              className="mt-1"
-              style={{ fontSize: "var(--text-xs)", color: "var(--color-text-muted)" }}
-            >
-              Try different subjects or modes, or start a new room.
-            </p>
-            <div className="flex gap-2 justify-center mt-4">
-              <button
-                onClick={clearFilters}
-                className="btn-secondary"
-                style={{
-                  padding: "6px 14px",
-                  fontSize: "var(--text-xs)",
-                  borderRadius: "var(--radius-sm)",
-                }}
-              >
-                Clear filters
-              </button>
-              <button
-                onClick={() => setCreateOpen(true)}
-                className="btn-primary"
-                style={{
-                  padding: "6px 14px",
-                  fontSize: "var(--text-xs)",
-                  borderRadius: "var(--radius-sm)",
-                }}
-              >
-                Create a room
-              </button>
-            </div>
-          </div>
-        ) : (
-          /* Empty state */
-          <div className="px-6 py-16 text-center max-w-md mx-auto">
-            <p
-              className="font-semibold"
-              style={{ fontSize: "var(--text-section)", color: "var(--color-text-primary)" }}
-            >
-              No study rooms yet
-            </p>
-            <p
-              className="mt-1"
-              style={{ fontSize: "var(--text-sm)", color: "var(--color-text-muted)" }}
-            >
-              Be the first to create a room and invite others.
-            </p>
-            <button
-              onClick={() => setCreateOpen(true)}
-              className="btn-primary flex items-center gap-1.5 mx-auto mt-5"
-              style={{
-                padding: "6px 16px",
-                fontSize: "var(--text-xs)",
-                borderRadius: "var(--radius-sm)",
-              }}
-            >
-              <Plus className="w-3.5 h-3.5" />
-              Create the first room
+          }
+        />
+      ) : (
+        <EmptyState
+          icon={<Compass className="w-5 h-5" />}
+          title="No open rooms yet"
+          body="Create the first one and invite your classmates."
+          action={
+            <button onClick={() => setCreateOpen(true)} className="btn-primary">
+              <Plus className="w-4 h-4" /> Create a room
             </button>
-          </div>
-        )}
-      </div>
+          }
+        />
+      )}
 
-      <CreateRoomDialog
-        open={createOpen}
-        onClose={() => setCreateOpen(false)}
-        userId={userId}
-      />
-    </div>
+      <CreateRoomDialog open={createOpen} onClose={() => setCreateOpen(false)} userId={userId} />
+    </Page>
   );
 }

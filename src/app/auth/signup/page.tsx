@@ -3,11 +3,12 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { BookOpen, Eye, EyeOff, CheckCircle2 } from "lucide-react";
+import { Eye, EyeOff, CheckCircle2 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { AuthShell } from "@/components/layout/AuthShell";
 
 export default function SignupPage() {
   const router = useRouter();
@@ -61,43 +62,42 @@ export default function SignupPage() {
 
   if (success) {
     return (
-      <div className="min-h-screen bg-background flex items-center justify-center p-4">
-        <div className="w-full max-w-sm text-center">
-          <div className="w-12 h-12 rounded-full bg-success/10 flex items-center justify-center mx-auto mb-4">
-            <CheckCircle2 className="w-6 h-6 text-success" />
+      <AuthShell title="Check your email">
+        <div>
+          <div className="w-12 h-12 rounded-2xl flex items-center justify-center mb-5" style={{ backgroundColor: "var(--tile-mint)" }}>
+            <CheckCircle2 className="w-6 h-6" />
           </div>
-          <h1 className="text-xl font-bold mb-2">Check your email</h1>
-          <p className="text-sm text-text-secondary mb-6">
+          <p className="text-text-secondary mb-6">
             We&apos;ve sent a verification link to <strong className="text-text-primary">{email}</strong>.
             Click the link to activate your account and get started.
           </p>
-          <Link href="/auth/login" className="text-sm text-accent hover:text-accent-light">
-            Back to login
+          <Link href="/auth/login" className="btn-secondary">
+            Back to sign in
           </Link>
         </div>
-      </div>
+      </AuthShell>
     );
   }
 
   return (
-    <div className="min-h-screen bg-background flex items-center justify-center p-4">
-      <div className="w-full max-w-sm">
-        <div className="text-center mb-8">
-          <Link href="/" className="inline-flex items-center gap-2 mb-6">
-            <div className="w-8 h-8 rounded-lg bg-accent flex items-center justify-center">
-              <BookOpen className="w-4 h-4 text-white" />
-            </div>
-            <span className="font-bold">PrepRoom</span>
+    <AuthShell
+      title="Create your account"
+      subtitle={<>Free for all students</>}
+      footer={
+        <p>
+          Already have an account?{" "}
+          <Link href="/auth/login" className="font-medium text-text-primary underline underline-offset-4">
+            Sign in
           </Link>
-          <h1 className="text-xl font-bold mb-1">Create your account</h1>
-          <p className="text-sm text-text-secondary">Free for all students</p>
-        </div>
+        </p>
+      }
+    >
 
-        <div className="bg-card border border-white/[0.07] rounded-xl p-6 space-y-4">
+        <div className="space-y-5">
           <Button
             type="button"
             variant="secondary"
-            className="w-full"
+            className="w-full h-12"
             onClick={handleGoogle}
             loading={googleLoading}
           >
@@ -112,10 +112,10 @@ export default function SignupPage() {
 
           <div className="relative">
             <div className="absolute inset-0 flex items-center">
-              <div className="w-full border-t border-white/[0.07]" />
+              <div className="w-full border-t border-[var(--color-border)]" />
             </div>
             <div className="relative flex justify-center">
-              <span className="bg-card px-3 text-xs text-text-muted">or</span>
+              <span className="bg-background px-3 text-[13px] text-text-muted">or</span>
             </div>
           </div>
 
@@ -138,7 +138,7 @@ export default function SignupPage() {
                 <Input
                   id="password"
                   type={showPassword ? "text" : "password"}
-                  placeholder="Min 8 characters"
+                  placeholder="At least 8 characters"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   required
@@ -147,7 +147,8 @@ export default function SignupPage() {
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-text-muted hover:text-text-secondary"
+                  className="absolute right-2 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full flex items-center justify-center text-text-muted hover:text-text-primary"
+                  aria-label={showPassword ? "Hide password" : "Show password"}
                 >
                   {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
@@ -155,12 +156,12 @@ export default function SignupPage() {
             </div>
 
             {error && (
-              <p className="text-xs text-error bg-error/10 border border-error/20 rounded-md px-3 py-2">
+              <p role="alert" className="text-[13px] text-error bg-error-muted rounded-xl px-4 py-3">
                 {error}
               </p>
             )}
 
-            <Button type="submit" className="w-full" loading={loading}>
+            <Button type="submit" className="w-full h-12" loading={loading}>
               Create account
             </Button>
           </form>
@@ -173,13 +174,6 @@ export default function SignupPage() {
           </p>
         </div>
 
-        <p className="text-center text-sm text-text-secondary mt-5">
-          Already have an account?{" "}
-          <Link href="/auth/login" className="text-accent hover:text-accent-light transition-colors">
-            Sign in
-          </Link>
-        </p>
-      </div>
-    </div>
+    </AuthShell>
   );
 }

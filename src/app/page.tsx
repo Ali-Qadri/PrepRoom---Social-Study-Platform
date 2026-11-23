@@ -2,9 +2,24 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
 import {
-  BookOpen, Users, Timer, MessageSquare, Mic, Target, BarChart2,
-  ArrowRight, ChevronRight, Zap, Shield, Globe
+  ArrowUpRight, Timer, MessageSquare, Mic, Target, History, Lock, Pause, Music,
 } from "lucide-react";
+import { Logo } from "@/components/layout/Logo";
+
+const STEPS = [
+  { n: "01", title: "Pick a room", body: "Join a public room for your subject, or open a private one for your group.", tile: "var(--tile-lavender)" },
+  { n: "02", title: "Set a goal", body: "Write the one thing you want finished. Everyone in the room can see it.", tile: "var(--tile-butter)" },
+  { n: "03", title: "Focus together", body: "The host starts the timer and the whole room works and breaks together.", tile: "var(--tile-mint)" },
+];
+
+const FEATURES = [
+  { icon: Timer, title: "Shared timer", body: "25, 50 or 90 minute sessions, with breaks that start on their own." },
+  { icon: MessageSquare, title: "Room chat", body: "Talk between sessions, or keep the room silent." },
+  { icon: Mic, title: "Voice rooms", body: "Open a voice channel when you need to study out loud." },
+  { icon: Target, title: "Goals", body: "Track what you're working on, in and out of rooms." },
+  { icon: History, title: "Focus history", body: "Every finished session is logged, day by day." },
+  { icon: Lock, title: "Private rooms", body: "Invite-only rooms for your class or study group." },
+];
 
 export default async function LandingPage() {
   const supabase = await createClient();
@@ -15,302 +30,141 @@ export default async function LandingPage() {
   }
 
   return (
-    <div className="min-h-screen bg-background text-text-primary">
+    <div className="min-h-[100dvh]" style={{ backgroundColor: "var(--color-background)", color: "var(--color-text-primary)" }}>
       {/* Nav */}
-      <nav className="fixed top-0 left-0 right-0 z-50 border-b border-white/[0.06] bg-background/80 backdrop-blur-md">
-        <div className="max-w-6xl mx-auto px-6 h-14 flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <div className="w-7 h-7 rounded-lg bg-accent flex items-center justify-center">
-              <BookOpen className="w-3.5 h-3.5 text-white" />
+      <header className="max-w-[1200px] mx-auto px-5 md:px-8 h-20 flex items-center justify-between gap-4">
+        <Link href="/" className="rounded-md focus-ring" aria-label="PrepRoom home">
+          <Logo />
+        </Link>
+        <nav className="flex items-center gap-2" aria-label="Account">
+          <Link href="/auth/login" className="btn-ghost">Sign in</Link>
+          <Link href="/auth/signup" className="btn-primary">Join free</Link>
+        </nav>
+      </header>
+
+      <main>
+        {/* Hero */}
+        <section className="max-w-[1200px] mx-auto px-5 md:px-8 pt-6 md:pt-10 pb-16 grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] items-center">
+          <div className="rise min-w-0">
+            <h1 style={{ fontSize: "clamp(40px, 6vw, 68px)", lineHeight: 1.02, letterSpacing: "-0.04em" }} className="max-w-[12ch]">
+              Study rooms that keep you on the clock
+            </h1>
+            <p className="mt-6 text-[18px] max-w-[40ch]" style={{ color: "var(--color-text-secondary)" }}>
+              Join a room, set a goal and focus with others on one shared timer.
+            </p>
+            <div className="mt-8 flex flex-wrap gap-3">
+              <Link href="/auth/signup" className="btn-primary" style={{ minHeight: 48, padding: "0 24px", fontSize: 15 }}>
+                Create a free account <ArrowUpRight className="w-4 h-4" />
+              </Link>
+              <Link href="/auth/login" className="btn-secondary" style={{ minHeight: 48, padding: "0 24px", fontSize: 15 }}>
+                Sign in
+              </Link>
             </div>
-            <span className="font-bold text-sm tracking-tight">PrepRoom</span>
           </div>
 
-          <div className="hidden md:flex items-center gap-6 text-sm text-text-secondary">
-            <a href="#features" className="hover:text-text-primary transition-colors">Features</a>
-            <a href="#how-it-works" className="hover:text-text-primary transition-colors">How it works</a>
+          {/* Product preview: a study room, built in the app's own parts */}
+          <div className="rise rise-2 min-w-0" aria-label="Preview of a study room">
+            <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_200px]">
+              <div className="rounded-[28px] p-6 flex flex-col min-h-[320px]" style={{ backgroundColor: "var(--tile-lavender)" }}>
+                <div className="flex items-center justify-between">
+                  <span className="tag" style={{ height: 30, padding: "0 12px" }}>Focusing</span>
+                  <span className="text-[13px]" style={{ color: "var(--color-text-secondary)" }}>5 min break next</span>
+                </div>
+                <p className="num font-semibold text-center my-auto" style={{ fontSize: "clamp(64px, 9vw, 104px)", lineHeight: 1, letterSpacing: "-0.05em" }}>
+                  23:41
+                </p>
+                <div className="h-1.5 rounded-full overflow-hidden mb-5" style={{ backgroundColor: "var(--color-hover-bg-md)" }}>
+                  <div className="h-full w-[6%] rounded-full origin-left" style={{ backgroundColor: "var(--color-ink)", animation: "bar-fill 1.2s var(--ease-out) 300ms both" }} />
+                </div>
+                <div className="flex justify-center gap-2">
+                  <span className="btn-primary pointer-events-none"><Pause className="w-4 h-4" /> Pause</span>
+                  <span className="btn-secondary pointer-events-none">Take a break</span>
+                </div>
+              </div>
+              <div className="grid gap-3 grid-cols-2 sm:grid-cols-1">
+                <div className="card p-4 flex flex-col justify-between">
+                  <span className="text-[13px]" style={{ color: "var(--color-text-muted)" }}>My goal</span>
+                  <span className="mt-3 text-sm font-medium leading-snug">Finish the chapter 4 problem set</span>
+                </div>
+                <div className="card p-4 flex flex-col justify-between">
+                  <span className="text-[13px]" style={{ color: "var(--color-text-muted)" }}>Here now</span>
+                  <span className="mt-3 flex -space-x-2">
+                    {["var(--tile-butter)", "var(--tile-mint)", "var(--tile-peach)", "var(--tile-sky)"].map((c, i) => (
+                      <span key={i} className="w-9 h-9 rounded-full" style={{ backgroundColor: c, border: "2px solid var(--color-surface)" }} />
+                    ))}
+                  </span>
+                </div>
+                <div className="card p-4 col-span-2 sm:col-span-1 flex items-center gap-3">
+                  <span className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0" style={{ backgroundColor: "var(--tile-rose)" }}>
+                    <Music className="w-4 h-4" />
+                  </span>
+                  <span className="text-sm font-medium">Lofi, playing for the room</span>
+                </div>
+              </div>
+            </div>
           </div>
+        </section>
 
-          <div className="flex items-center gap-3">
-            <Link
-              href="/auth/login"
-              className="text-sm text-text-secondary hover:text-text-primary transition-colors hidden sm:block"
-            >
-              Sign in
-            </Link>
+        {/* How it works */}
+        <section className="max-w-[1200px] mx-auto px-5 md:px-8 py-16" aria-labelledby="how-title">
+          <h2 id="how-title" style={{ fontSize: "clamp(28px, 3.4vw, 40px)", letterSpacing: "-0.03em" }}>How a session works</h2>
+          <ol className="mt-8 grid gap-4 md:grid-cols-3">
+            {STEPS.map((s) => (
+              <li key={s.n} className="tile p-6 min-h-[240px] flex flex-col justify-between" style={{ backgroundColor: s.tile }}>
+                <span className="num text-sm" style={{ color: "var(--color-text-secondary)" }}>{s.n}</span>
+                <span>
+                  <span className="block text-[24px] font-semibold leading-tight" style={{ letterSpacing: "-0.02em" }}>{s.title}</span>
+                  <span className="block mt-2 text-[15px] max-w-[32ch]" style={{ color: "var(--color-text-secondary)" }}>{s.body}</span>
+                </span>
+              </li>
+            ))}
+          </ol>
+        </section>
+
+        {/* Features */}
+        <section className="max-w-[1200px] mx-auto px-5 md:px-8 py-16" aria-labelledby="features-title">
+          <div className="card p-6 md:p-10" style={{ borderRadius: "var(--radius-xl)" }}>
+            <h2 id="features-title" style={{ fontSize: "clamp(26px, 3vw, 34px)", letterSpacing: "-0.03em" }}>In every room</h2>
+            <ul className="mt-8 grid gap-x-10 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
+              {FEATURES.map((f) => (
+                <li key={f.title} className="flex gap-4">
+                  <span className="w-11 h-11 rounded-[14px] flex items-center justify-center shrink-0" style={{ backgroundColor: "var(--color-sunken)" }}>
+                    <f.icon className="w-5 h-5" strokeWidth={1.75} />
+                  </span>
+                  <span>
+                    <span className="block font-semibold">{f.title}</span>
+                    <span className="block mt-1 text-sm" style={{ color: "var(--color-text-secondary)" }}>{f.body}</span>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+
+        {/* Closing action */}
+        <section className="max-w-[1200px] mx-auto px-5 md:px-8 pt-4 pb-16">
+          <div className="panel-inverse p-8 md:p-14 flex flex-col md:flex-row md:items-end justify-between gap-8">
+            <h2 className="max-w-[16ch]" style={{ color: "var(--color-on-inverse)", fontSize: "clamp(30px, 4vw, 48px)", lineHeight: 1.05, letterSpacing: "-0.035em" }}>
+              Your next session starts here
+            </h2>
             <Link
               href="/auth/signup"
-              className="bg-accent hover:bg-accent-hover text-white text-sm font-medium px-4 py-2 rounded-md transition-colors"
+              className="btn-primary self-start md:self-auto"
+              style={{ minHeight: 52, padding: "0 28px", fontSize: 15, backgroundColor: "var(--color-on-inverse)", borderColor: "var(--color-on-inverse)", color: "var(--color-inverse)" }}
             >
-              Join free
+              Create a free account <ArrowUpRight className="w-4 h-4" />
             </Link>
           </div>
-        </div>
-      </nav>
+        </section>
+      </main>
 
-      {/* Hero */}
-      <section className="pt-32 pb-24 px-6">
-        <div className="max-w-4xl mx-auto text-center">
-          <div className="inline-flex items-center gap-2 bg-accent/10 border border-accent/20 rounded-full px-3 py-1 mb-6">
-            <Zap className="w-3 h-3 text-accent" />
-            <span className="text-xs text-accent-light font-medium">Free for students · no credit card needed</span>
-          </div>
-
-          <h1 className="text-4xl md:text-6xl font-bold mb-5 leading-[1.1] tracking-tight">
-            Where cramming becomes{" "}
-            <span className="text-gradient">a team sport.</span>
-          </h1>
-
-          <p className="text-lg text-text-secondary max-w-2xl mx-auto mb-10 leading-relaxed">
-            Virtual study rooms for students who actually want to get stuff done.
-            Goals, timers, voice chat, and a squad to keep you honest — all in one tab.
-          </p>
-
-          <div className="flex flex-col sm:flex-row gap-3 justify-center">
-            <Link
-              href="/auth/signup"
-              className="bg-accent hover:bg-accent-hover text-white font-medium px-6 py-2.5 rounded-md transition-colors inline-flex items-center justify-center gap-2"
-            >
-              Start studying free
-              <ArrowRight className="w-4 h-4" />
-            </Link>
-            <Link
-              href="/auth/login"
-              className="bg-elevated hover:bg-white/10 border border-white/10 text-text-primary font-medium px-6 py-2.5 rounded-md transition-colors inline-flex items-center justify-center gap-2"
-            >
-              Browse rooms
-              <ChevronRight className="w-4 h-4" />
-            </Link>
-          </div>
-        </div>
-
-        {/* Product Preview */}
-        <div className="max-w-5xl mx-auto mt-16">
-          <div className="relative bg-card border border-white/[0.07] rounded-2xl overflow-hidden shadow-elevated">
-            {/* Mock browser bar */}
-            <div className="bg-elevated/50 border-b border-white/[0.07] px-5 py-3.5 flex items-center gap-3">
-              <div className="flex gap-1.5">
-                <div className="w-3 h-3 rounded-full bg-error/60" />
-                <div className="w-3 h-3 rounded-full bg-warning/60" />
-                <div className="w-3 h-3 rounded-full bg-success/60" />
-              </div>
-              <div className="flex-1 bg-background/60 rounded-md h-5 max-w-xs mx-auto flex items-center justify-center">
-                <span className="text-[10px] text-text-muted">preproom.app/room/cs-study-hall</span>
-              </div>
-            </div>
-
-            <div className="p-6 grid grid-cols-3 gap-4 min-h-[280px]">
-              {/* Left: timer area */}
-              <div className="col-span-2 space-y-4">
-                <div>
-                  <div className="text-xs text-text-muted mb-1">CS Study Hall · Computer Science</div>
-                  <div className="text-base font-semibold">Focus session in progress 🔥</div>
-                </div>
-
-                <div className="bg-background border border-white/[0.07] rounded-xl p-6 text-center">
-                  <div className="text-xs text-accent mb-2 font-medium uppercase tracking-widest">Focus</div>
-                  <div className="text-6xl font-bold tabular-nums tracking-tight text-text-primary mb-4">
-                    23:41
-                  </div>
-                  <div className="flex justify-center gap-2">
-                    <div className="bg-elevated px-3 py-1.5 rounded-md text-xs text-text-secondary">Pause</div>
-                    <div className="bg-elevated px-3 py-1.5 rounded-md text-xs text-text-secondary">End</div>
-                  </div>
-                </div>
-
-                <div className="bg-background border border-white/[0.07] rounded-lg p-3">
-                  <div className="text-xs text-text-muted mb-1.5">My goal</div>
-                  <div className="text-sm text-text-primary">Complete 3 binary tree exercises</div>
-                  <div className="mt-2 h-1.5 bg-white/5 rounded-full">
-                    <div className="h-full w-2/3 bg-accent rounded-full" />
-                  </div>
-                </div>
-              </div>
-
-              {/* Right: members */}
-              <div className="space-y-3">
-                <div className="text-xs font-medium text-text-muted uppercase tracking-widest">
-                  Online · 4
-                </div>
-                {[
-                  { name: "alex_k",   status: "studying", color: "bg-success/80" },
-                  { name: "priya_m",  status: "studying", color: "bg-success/80" },
-                  { name: "carlos_r", status: "on break", color: "bg-warning/80" },
-                  { name: "you",      status: "studying", color: "bg-success/80" },
-                ].map((m) => (
-                  <div key={m.name} className="flex items-center gap-2.5 py-1">
-                    <div className="w-7 h-7 rounded-full bg-elevated flex items-center justify-center text-[10px] font-medium text-text-secondary relative">
-                      {m.name.charAt(0).toUpperCase()}
-                      <div className={`absolute -bottom-0.5 -right-0.5 w-2 h-2 rounded-full ${m.color} border border-background`} />
-                    </div>
-                    <div>
-                      <div className="text-xs text-text-primary leading-none mb-0.5">{m.name}</div>
-                      <div className="text-[10px] text-text-muted capitalize">{m.status}</div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* How it works */}
-      <section id="how-it-works" className="py-20 px-6 border-t border-white/[0.06]">
-        <div className="max-w-4xl mx-auto">
-          <div className="text-center mb-12">
-            <h2 className="text-2xl font-bold mb-3">Up and running in 60 seconds</h2>
-            <p className="text-text-secondary">No tutorials. No overwhelm. Just open and study.</p>
-          </div>
-
-          <div className="grid md:grid-cols-3 gap-6">
-            {[
-              {
-                step: "01",
-                icon: Globe,
-                title: "Pick a room",
-                desc: "Browse open study rooms by subject. Filter by quiet mode or voice. No invite needed for public rooms — just jump in.",
-              },
-              {
-                step: "02",
-                icon: Target,
-                title: "Set your goal",
-                desc: "What do you want to finish this session? Write it down. Tell the room. Now you can't back out. 😤",
-              },
-              {
-                step: "03",
-                icon: Timer,
-                title: "Study (for real)",
-                desc: "Lock in with a shared Pomodoro timer. Everyone's on the clock together. Break when the room breaks.",
-              },
-            ].map((item) => (
-              <div key={item.step} className="relative">
-                <div className="bg-card border border-white/[0.07] rounded-xl p-5">
-                  <div className="text-xs font-bold text-accent/60 mb-3">{item.step}</div>
-                  <div className="w-8 h-8 rounded-lg bg-accent/10 flex items-center justify-center mb-3">
-                    <item.icon className="w-4 h-4 text-accent" />
-                  </div>
-                  <h3 className="font-semibold mb-2">{item.title}</h3>
-                  <p className="text-sm text-text-secondary leading-relaxed">{item.desc}</p>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* Features */}
-      <section id="features" className="py-20 px-6">
-        <div className="max-w-4xl mx-auto">
-          <div className="text-center mb-12">
-            <h2 className="text-2xl font-bold mb-3">Built for students who actually study</h2>
-            <p className="text-text-secondary">Not another productivity app. This one actually works with how you study.</p>
-          </div>
-
-          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {[
-              {
-                icon: Users,
-                title: "Study rooms",
-                desc: "Public or private. Quiet solo vibes or chaotic group energy. You pick.",
-              },
-              {
-                icon: Timer,
-                title: "Shared Pomodoro",
-                desc: "One timer for everyone. No more \"just 5 more minutes\" lying to yourself.",
-              },
-              {
-                icon: MessageSquare,
-                title: "Room chat",
-                desc: "Real-time messages with typing indicators. Ask questions without killing the vibe.",
-              },
-              {
-                icon: Mic,
-                title: "Voice rooms",
-                desc: "Optional live audio via LiveKit. Mute when you're zoning out. No judgment.",
-              },
-              {
-                icon: Target,
-                title: "Session goals",
-                desc: "Set it, share it, crush it. Public goals hit 3× more often. Science, probably.",
-              },
-              {
-                icon: BarChart2,
-                title: "Focus history",
-                desc: "Track your hours, streaks, and completed goals. Proof that you actually tried.",
-              },
-              {
-                icon: Shield,
-                title: "Private rooms",
-                desc: "Invite-only with secure links. Build your own squad, no randos allowed.",
-              },
-              {
-                icon: Zap,
-                title: "Live presence",
-                desc: "See who's studying, who's on break, who lied about starting. Real-time status.",
-              },
-              {
-                icon: BookOpen,
-                title: "Any subject",
-                desc: "CS, math, med, law, languages. If you study it, there's probably a room for it.",
-              },
-            ].map((feature) => (
-              <div
-                key={feature.title}
-                className="bg-card border border-white/[0.07] rounded-xl p-4 hover:border-white/[0.12] transition-colors"
-              >
-                <div className="w-7 h-7 rounded-md bg-accent/10 flex items-center justify-center mb-3">
-                  <feature.icon className="w-3.5 h-3.5 text-accent" />
-                </div>
-                <h3 className="font-semibold text-sm mb-1">{feature.title}</h3>
-                <p className="text-xs text-text-secondary leading-relaxed">{feature.desc}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* CTA */}
-      <section className="py-20 px-6 border-t border-white/[0.06]">
-        <div className="max-w-2xl mx-auto text-center">
-          <div className="text-4xl mb-5 select-none">🦉</div>
-          <h2 className="text-2xl md:text-3xl font-bold mb-4">
-            Your study era starts now.
-          </h2>
-          <p className="text-text-secondary mb-8">
-            Create your free account. Find a room. Set a goal. Actually do the thing.
-          </p>
-          <Link
-            href="/auth/signup"
-            className="bg-accent hover:bg-accent-hover text-white font-medium px-8 py-3 rounded-md transition-colors inline-flex items-center gap-2"
-          >
-            Let&apos;s go
-            <ArrowRight className="w-4 h-4" />
-          </Link>
-        </div>
-      </section>
-
-      {/* Footer */}
-      <footer className="border-t border-white/[0.06] py-10 px-6">
-        <div className="max-w-6xl mx-auto flex flex-col md:flex-row items-center justify-between gap-4">
-          <div className="flex items-center gap-2">
-            <div className="w-6 h-6 rounded-md bg-accent flex items-center justify-center">
-              <BookOpen className="w-3 h-3 text-white" />
-            </div>
-            <span className="font-bold text-sm">PrepRoom</span>
-          </div>
-
-          <div className="flex items-center gap-6 text-xs text-text-muted">
-            <Link href="/about" className="hover:text-text-secondary transition-colors">About</Link>
-            <Link href="/contact" className="hover:text-text-secondary transition-colors">Contact</Link>
-            <Link href="/privacy" className="hover:text-text-secondary transition-colors">Privacy</Link>
-            <Link href="/terms" className="hover:text-text-secondary transition-colors">Terms</Link>
-          </div>
-
-          <p className="text-xs text-text-muted">
-            © {new Date().getFullYear()} PrepRoom · made for students 📚
-          </p>
-        </div>
+      <footer className="max-w-[1200px] mx-auto px-5 md:px-8 py-10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4" style={{ borderTop: "1px solid var(--color-border)" }}>
+        <Logo size={26} />
+        <nav className="flex items-center gap-5 text-sm" style={{ color: "var(--color-text-secondary)" }} aria-label="Footer">
+          <Link href="/auth/login" className="hover:underline underline-offset-4">Sign in</Link>
+          <Link href="/auth/signup" className="hover:underline underline-offset-4">Create account</Link>
+        </nav>
+        <p className="text-[13px] num" style={{ color: "var(--color-text-muted)" }}>© {new Date().getFullYear()} PrepRoom</p>
       </footer>
     </div>
   );

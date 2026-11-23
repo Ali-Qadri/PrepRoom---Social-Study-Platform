@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback, useRef } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { getRemainingSeconds, formatTime } from "@/lib/utils";
 import { motion, AnimatePresence } from "framer-motion";
+import { Pause, Play, Coffee, SkipForward } from "lucide-react";
 import type { Room, StudySession } from "@/lib/supabase/types";
 
 interface RoomTimerProps {
@@ -55,7 +56,7 @@ export function RoomTimer({ room, session, userRole, onSessionUpdate }: RoomTime
     }
 
     const update = () => {
-      const secs = getRemainingSeconds(session.ends_at);
+      const secs = getRemainingSeconds(session.ends_at ?? new Date().toISOString());
       setRemaining(Math.max(0, secs));
       if (secs <= 0) {
         handleTimerComplete();
@@ -274,172 +275,142 @@ export function RoomTimer({ room, session, userRole, onSessionUpdate }: RoomTime
   const totalSeconds = getPhaseTotal();
   const progress = totalSeconds > 0 ? Math.max(0, Math.min(1, 1 - remaining / totalSeconds)) : 0;
 
-  const circumference = 2 * Math.PI * 88;
-  const strokeDashoffset = circumference * (1 - progress);
+  const pausedOnBreak = isPaused && pausedFromRef.current === "break";
 
-  const statusColor =
-    isBreak ? "#C4A46D" :
-    (isPaused && pausedFromRef.current === "break") ? "#C4A46D" :
-    isFocus ? "#7181A4" :
-    "var(--color-text-muted)";
+  const phaseTile =
+    isFocus ? "var(--tile-lavender)" :
+    isBreak || pausedOnBreak ? "var(--tile-butter)" :
+    isPaused ? "var(--tile-peach)" :
+    "var(--tile-stone)";
 
   const statusLabel =
-    isFocus ? "Focus" :
-    isBreak ? "Break" :
-    isPaused ? (pausedFromRef.current === "break" ? "Break · Paused" : "Paused") :
-    "Ready";
+    isFocus ? "Focusing" :
+    isBreak ? "On a break" :
+    isPaused ? (pausedOnBreak ? "Break paused" : "Paused") :
+    "Ready when you are";
+
+  const focusMin = session ? Math.round(session.duration_seconds / 60) : 0;
+  const nextUp =
+    isFocus ? `${BREAK_DURATION[focusMin] ?? 5} min break next` :
+    isBreak ? "Session ends after the break" :
+    null;
 
   return (
-    <div className="p-5" style={{ borderBottom: "1px solid var(--color-border)" }}>
-      {/* Timer ring */}
-      <div className="flex flex-col items-center py-4">
-        <div className="relative w-48 h-48">
-          <svg className="w-full h-full -rotate-90" viewBox="0 0 200 200">
-            <circle
-              cx="100" cy="100" r="88"
-              fill="none"
-              stroke="var(--color-hover-bg-md)"
-              strokeWidth="8"
+    <motion.section
+      aria-label="Room timer"
+      className="relative rounded-[28px] p-6 sm:p-8 flex flex-col min-h-[360px] overflow-hidden"
+      animate={{ backgroundColor: phaseTile }}
+      initial={false}
+      transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+      style={{ backgroundColor: phaseTile }}
+    >
+      <div className="flex items-center justify-between gap-3">
+        <span className="tag" style={{ height: 30, padding: "0 12px" }}>
+          {isActive && (
+            <motion.span
+              aria-hidden="true"
+              className="w-2 h-2 rounded-full"
+              style={{ backgroundColor: "var(--color-ink)" }}
+              animate={{ opacity: [1, 0.25, 1] }}
+              transition={{ duration: 1.6, repeat: Infinity, ease: "easeInOut" }}
             />
-            <motion.circle
-              cx="100" cy="100" r="88"
-              fill="none"
-              stroke={statusColor}
-              strokeWidth="8"
-              strokeLinecap="round"
-              strokeDasharray={circumference}
-              animate={{ strokeDashoffset }}
-              transition={{ duration: 0.5, ease: "easeOut" }}
-            />
-          </svg>
-          <div className="absolute inset-0 flex flex-col items-center justify-center">
-            <AnimatePresence mode="wait">
-              <motion.span
-                key={remaining}
-                initial={{ opacity: 0, scale: 0.9 }}
-                animate={{ opacity: 1, scale: 1 }}
-                exit={{ opacity: 0, scale: 0.9 }}
-                transition={{ duration: 0.2 }}
-                className="text-4xl font-bold text-text-primary tabular-nums"
-              >
-                {isCompleted ? "--:--" : formatTime(remaining)}
-              </motion.span>
-            </AnimatePresence>
-            <span
-              className="text-xs font-semibold uppercase tracking-widest mt-1"
-              style={{ color: statusColor }}
-            >
-              {statusLabel}
-            </span>
-          </div>
-        </div>
-
-        {/* Controls */}
-        <div className="mt-5 w-full space-y-2">
-          {isOwnerOrMod && (
-            <>
-              {isCompleted && (
-                <div className="space-y-2">
-                  <p className="section-label text-center mb-3">Start a session</p>
-                  <div className="flex gap-2">
-                    {FOCUS_DURATION.map((min) => (
-                      <button
-                        key={min}
-                        onClick={() => startFocus(min)}
-                        disabled={isLoading}
-                        className="flex-1 py-2 text-sm font-medium rounded-lg text-text-secondary hover:text-text-primary transition-colors disabled:opacity-50 hover-bg-row"
-                        style={{ background: "var(--color-card)", border: "1px solid var(--color-border)" }}
-                      >
-                        {min}m
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {/* Focus phase controls */}
-              {isFocus && (
-                <div className="flex gap-2">
-                  <button
-                    onClick={pauseTimer}
-                    disabled={isLoading}
-                    className="flex-1 py-2.5 text-sm font-medium rounded-lg text-text-secondary transition-colors disabled:opacity-50 hover-bg-row"
-                    style={{ background: "var(--color-card)", border: "1px solid var(--color-border)" }}
-                  >
-                    Pause
-                  </button>
-                  <button
-                    onClick={startBreak}
-                    disabled={isLoading}
-                    className="flex-1 py-2.5 text-sm font-medium rounded-lg transition-colors disabled:opacity-50 hover-bg-row"
-                    style={{ background: "var(--color-card)", border: "1px solid var(--color-border)", color: "#C4A46D" }}
-                  >
-                    Break
-                  </button>
-                  <button
-                    onClick={endSession}
-                    disabled={isLoading}
-                    className="px-3 py-2.5 text-sm font-medium rounded-lg text-text-muted hover:text-red-400 transition-colors disabled:opacity-50"
-                    style={{ background: "var(--color-card)", border: "1px solid var(--color-border)" }}
-                  >
-                    End
-                  </button>
-                </div>
-              )}
-
-              {/* Break phase controls */}
-              {isBreak && (
-                <div className="flex gap-2">
-                  <button
-                    onClick={pauseTimer}
-                    disabled={isLoading}
-                    className="flex-1 py-2.5 text-sm font-medium rounded-lg text-text-secondary transition-colors disabled:opacity-50 hover-bg-row"
-                    style={{ background: "var(--color-card)", border: "1px solid var(--color-border)" }}
-                  >
-                    Pause
-                  </button>
-                  <button
-                    onClick={skipBreak}
-                    disabled={isLoading}
-                    className="flex-1 py-2.5 text-sm font-medium rounded-lg text-text-muted hover:text-text-secondary transition-colors disabled:opacity-50"
-                    style={{ background: "var(--color-card)", border: "1px solid var(--color-border)" }}
-                  >
-                    Skip Break
-                  </button>
-                </div>
-              )}
-
-              {/* Paused controls */}
-              {isPaused && (
-                <div className="flex gap-2">
-                  <button
-                    onClick={resumeTimer}
-                    disabled={isLoading}
-                    className="flex-1 py-2.5 text-sm font-semibold rounded-lg text-white transition-colors disabled:opacity-50"
-                    style={{ backgroundColor: pausedFromRef.current === "break" ? "#C4A46D" : "#7181A4" }}
-                  >
-                    Resume {pausedFromRef.current === "break" ? "Break" : "Focus"}
-                  </button>
-                  <button
-                    onClick={endSession}
-                    disabled={isLoading}
-                    className="px-3 py-2.5 text-sm font-medium rounded-lg text-text-muted hover:text-red-400 transition-colors disabled:opacity-50"
-                    style={{ background: "var(--color-card)", border: "1px solid var(--color-border)" }}
-                  >
-                    End
-                  </button>
-                </div>
-              )}
-            </>
           )}
+          {statusLabel}
+        </span>
+        {nextUp && <span className="text-[13px]" style={{ color: "var(--color-text-secondary)" }}>{nextUp}</span>}
+      </div>
 
-          {!isOwnerOrMod && isCompleted && (
-            <p className="text-center text-text-muted text-sm py-2">
-              Waiting for host to start a session
-            </p>
-          )}
+      <div className="flex-1 flex flex-col items-center justify-center py-6">
+        <p
+          className="num font-semibold text-center select-none"
+          style={{ fontSize: "clamp(72px, 12vw, 136px)", lineHeight: 1, letterSpacing: "-0.05em" }}
+          aria-live="off"
+          role="timer"
+          aria-label={isCompleted ? "No session running" : `${formatTime(remaining)} remaining`}
+        >
+          {isCompleted ? "00:00" : formatTime(remaining)}
+        </p>
+        <div className="w-full max-w-[360px] mt-6 h-1.5 rounded-full overflow-hidden" style={{ backgroundColor: "var(--color-hover-bg-md)" }} aria-hidden="true">
+          <motion.div
+            className="h-full rounded-full origin-left"
+            style={{ backgroundColor: "var(--color-ink)" }}
+            animate={{ scaleX: isCompleted ? 0 : progress }}
+            initial={false}
+            transition={{ duration: 0.6, ease: "easeOut" }}
+          />
         </div>
       </div>
-    </div>
+
+      {/* Controls */}
+      <div className="w-full">
+        {isOwnerOrMod && (
+          <AnimatePresence mode="wait" initial={false}>
+            <motion.div
+              key={session?.status ?? "none"}
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -6 }}
+              transition={{ duration: 0.16 }}
+              className="flex flex-wrap items-center justify-center gap-2"
+            >
+              {isCompleted && (
+                <>
+                  <span className="w-full text-center text-[13px] mb-1" style={{ color: "var(--color-text-secondary)" }}>
+                    Start a focus session for everyone
+                  </span>
+                  {FOCUS_DURATION.map((min) => (
+                    <button key={min} onClick={() => startFocus(min)} disabled={isLoading} className="btn-primary" style={{ minWidth: 96 }}>
+                      {min} min
+                    </button>
+                  ))}
+                </>
+              )}
+
+              {isFocus && (
+                <>
+                  <button onClick={pauseTimer} disabled={isLoading} className="btn-primary" style={{ minWidth: 110 }}>
+                    <Pause className="w-4 h-4" /> Pause
+                  </button>
+                  <button onClick={startBreak} disabled={isLoading} className="btn-secondary">
+                    <Coffee className="w-4 h-4" /> Take a break
+                  </button>
+                  <button onClick={endSession} disabled={isLoading} className="btn-ghost" style={{ color: "var(--color-destructive)" }}>
+                    End
+                  </button>
+                </>
+              )}
+
+              {isBreak && (
+                <>
+                  <button onClick={pauseTimer} disabled={isLoading} className="btn-primary" style={{ minWidth: 110 }}>
+                    <Pause className="w-4 h-4" /> Pause
+                  </button>
+                  <button onClick={skipBreak} disabled={isLoading} className="btn-secondary">
+                    <SkipForward className="w-4 h-4" /> Skip break
+                  </button>
+                </>
+              )}
+
+              {isPaused && (
+                <>
+                  <button onClick={resumeTimer} disabled={isLoading} className="btn-primary" style={{ minWidth: 140 }}>
+                    <Play className="w-4 h-4" /> Resume {pausedOnBreak ? "break" : "focus"}
+                  </button>
+                  <button onClick={endSession} disabled={isLoading} className="btn-ghost" style={{ color: "var(--color-destructive)" }}>
+                    End
+                  </button>
+                </>
+              )}
+            </motion.div>
+          </AnimatePresence>
+        )}
+
+        {!isOwnerOrMod && isCompleted && (
+          <p className="text-center text-sm" style={{ color: "var(--color-text-secondary)" }}>
+            Waiting for the host to start a session
+          </p>
+        )}
+      </div>
+    </motion.section>
   );
 }

@@ -18,50 +18,48 @@ export function RoomPresence({ members, currentUserId }: RoomPresenceProps) {
   if (members.length === 0) return null;
 
   return (
-    <div className="p-4">
-      <p className="section-label mb-3">
-        Online · {members.length}
-      </p>
+    <section className="card p-5" aria-label="People here">
+      <div className="flex items-center justify-between mb-4">
+        <h2 className="text-[15px]">Here now</h2>
+        <span className="text-[13px] num" style={{ color: "var(--color-text-muted)" }}>{members.length}</span>
+      </div>
       <div className="flex flex-wrap gap-2">
         {members.map((member) => (
           <div
             key={member.user_id}
             className="relative group"
-            title={`${member.username} — ${member.status.replace("_", " ")}${member.goal ? ` · ${member.goal}` : ""}`}
+            title={`${member.username} (${member.status.replace("_", " ")})${member.goal ? `: ${member.goal}` : ""}`}
           >
             <div className="relative">
               <img
                 src={member.avatar_url ?? `https://api.dicebear.com/9.x/thumbs/svg?seed=${member.username}`}
                 alt={member.username}
-                className="w-9 h-9 rounded-full border-2 transition-all"
-                style={{ borderColor: member.user_id === currentUserId ? "var(--color-accent)" : "transparent" }}
+                className="w-10 h-10 rounded-full"
+                style={{ backgroundColor: "var(--tile-stone)", boxShadow: member.user_id === currentUserId ? "0 0 0 2px var(--color-surface), 0 0 0 4px var(--color-ink)" : "none" }}
               />
               <span
-                className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full border-2 border-background"
-                style={{ backgroundColor: STATUS_COLOR[member.status] ?? "var(--color-text-muted)" }}
+                className="absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full border-2"
+                style={{ borderColor: "var(--color-surface)", backgroundColor: STATUS_COLOR[member.status] ?? "var(--color-text-muted)" }}
               />
             </div>
             {/* Tooltip */}
             <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-10">
               <div
-                className="rounded-lg px-2.5 py-1.5 text-xs whitespace-nowrap shadow-lg"
-                style={{
-                  background: "var(--color-elevated)",
-                  border: "1px solid var(--color-border)",
-                }}
+                className="rounded-xl px-3 py-2 text-xs whitespace-nowrap"
+                style={{ background: "var(--color-inverse)", color: "var(--color-on-inverse)", boxShadow: "var(--shadow-float)" }}
               >
-                <p className="font-medium text-text-primary">
+                <p className="font-medium">
                   {member.username}
-                  {member.user_id === currentUserId && <span className="text-text-muted ml-1">(you)</span>}
+                  {member.user_id === currentUserId && <span className="ml-1 opacity-60">(you)</span>}
                 </p>
                 {member.goal && (
-                  <p className="text-text-muted mt-0.5 max-w-[160px] truncate">{member.goal}</p>
+                  <p className="mt-0.5 max-w-[160px] truncate opacity-70">{member.goal}</p>
                 )}
               </div>
             </div>
           </div>
         ))}
       </div>
-    </div>
+    </section>
   );
 }
