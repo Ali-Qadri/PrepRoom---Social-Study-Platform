@@ -47,6 +47,7 @@ export interface Database {
           onboarding_completed?: boolean;
           updated_at?: string;
         };
+        Relationships: [];
       };
       rooms: {
         Row: {
@@ -93,6 +94,15 @@ export interface Database {
           status?: "active" | "closed";
           updated_at?: string;
         };
+        Relationships: [
+          {
+            foreignKeyName: "rooms_owner_id_fkey";
+            columns: ["owner_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
       };
       room_members: {
         Row: {
@@ -115,6 +125,22 @@ export interface Database {
           role?: "owner" | "moderator" | "member";
           muted?: boolean;
         };
+        Relationships: [
+          {
+            foreignKeyName: "room_members_room_id_fkey";
+            columns: ["room_id"];
+            isOneToOne: false;
+            referencedRelation: "rooms";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "room_members_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
       };
       study_sessions: {
         Row: {
@@ -145,6 +171,15 @@ export interface Database {
           ends_at?: string | null;
           completed_at?: string | null;
         };
+        Relationships: [
+          {
+            foreignKeyName: "study_sessions_room_id_fkey";
+            columns: ["room_id"];
+            isOneToOne: false;
+            referencedRelation: "rooms";
+            referencedColumns: ["id"];
+          },
+        ];
       };
       room_messages: {
         Row: {
@@ -161,7 +196,23 @@ export interface Database {
           content: string;
           created_at?: string;
         };
-        Update: never;
+        Update: { [_ in never]: never };
+        Relationships: [
+          {
+            foreignKeyName: "room_messages_room_id_fkey";
+            columns: ["room_id"];
+            isOneToOne: false;
+            referencedRelation: "rooms";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "room_messages_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
       };
       study_goals: {
         Row: {
@@ -185,6 +236,15 @@ export interface Database {
           status?: "pending" | "in_progress" | "completed";
           updated_at?: string;
         };
+        Relationships: [
+          {
+            foreignKeyName: "study_goals_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
       };
       focus_records: {
         Row: {
@@ -210,6 +270,15 @@ export interface Database {
           sessions_count?: number;
           updated_at?: string;
         };
+        Relationships: [
+          {
+            foreignKeyName: "focus_records_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
       };
       member_sessions: {
         Row: {
@@ -229,6 +298,22 @@ export interface Database {
         Update: {
           left_at?: string | null;
         };
+        Relationships: [
+          {
+            foreignKeyName: "member_sessions_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "member_sessions_room_id_fkey";
+            columns: ["room_id"];
+            isOneToOne: false;
+            referencedRelation: "rooms";
+            referencedColumns: ["id"];
+          },
+        ];
       };
       room_announcements: {
         Row: {
@@ -245,9 +330,29 @@ export interface Database {
           content: string;
           created_at?: string;
         };
-        Update: never;
+        Update: { [_ in never]: never };
+        Relationships: [
+          {
+            foreignKeyName: "room_announcements_room_id_fkey";
+            columns: ["room_id"];
+            isOneToOne: false;
+            referencedRelation: "rooms";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "room_announcements_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
       };
     };
+    Views: { [_ in never]: never };
+    Functions: { [_ in never]: never };
+    Enums: { [_ in never]: never };
+    CompositeTypes: { [_ in never]: never };
   };
 }
 
